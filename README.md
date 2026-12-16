@@ -6,6 +6,10 @@
 
 «رَنّة» تطبيق أندرويد لأتمتة الاتصالات الهاتفية، يساعد على تنفيذ قوائم الاتصالات اليومية تلقائيًا، مع إمكانية تقسيم جهات الاتصال إلى مجموعات حسب مدة الرنين، والتحكم في مكبر الصوت، ودعم اللغتين العربية والإنجليزية.
 
+**[⬇ تنزيل مباشر — تحميل تطبيق «رَنّة» على الهاتف (ملف APK، أحدث إصدار v1.1.0)](https://github.com/Mahmoudamier/Ranna-Automatic-Calling/releases/latest/download/Ranna-v1.1.0-release.apk)**
+
+(اضغط الرابط أعلاه وسيبدأ تحميل ملف التثبيت مباشرة على هاتفك، ثم افتحه واضغط «تثبيت».)
+
 [النسخة الإنجليزية من التوثيق](README.en.md)
 
 </div>
@@ -87,7 +91,7 @@
 
 ### من GitHub Releases (الطريقة الموصى بها)
 
-1. نزّل أحدث ملف **`Ranna-v1.1.0-release.apk`** من صفحة [الإصدارات](https://github.com/Mahmoudamier/Ranna-Automatic-Calling/releases/latest) في هذا المستودع.
+1. حمّل التطبيق مباشرة بضغطة واحدة من هنا: **[تنزيل مباشر — Ranna-v1.1.0-release.apk](https://github.com/Mahmoudamier/Ranna-Automatic-Calling/releases/latest/download/Ranna-v1.1.0-release.apk)** (أحدث إصدار)، أو اختر أي إصدار آخر من صفحة [الإصدارات](https://github.com/Mahmoudamier/Ranna-Automatic-Calling/releases) في هذا المستودع.
 2. (اختياري لكن موصى به) تحقق من بصمة:
 
    ```
