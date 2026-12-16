@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
+
+    <!-- Place calls directly without the system dialer confirmation. -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- Read call state and qualify for the default phone app role. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- Required for a complete default phone app; Ranna never reads or uploads the system call log. -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- Answer incoming calls from Ranna's in-call screen. -->
+    <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
+    <!-- Import contacts chosen by the user from the phone's contact list. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+
+    <!-- Foreground calling session. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+    <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
+    <!-- Show the session and incoming-call notifications on Android 13+. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Full-screen incoming call screen on the lock screen. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- Ask Samsung/Android to keep the calling session alive in the background. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <application
+        android:name=".RannaApplication"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Ranna">
+
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Ranna"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Required for the default phone app role. -->
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="tel" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.InCallActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:taskAffinity="com.ranna.callingassistant.incall"
+            android:theme="@style/Theme.Ranna.InCall"
+            android:turnScreenOn="true" />
+
+        <!--
+            Telecom binds to this service when Ranna holds the default phone app role.
+            Do NOT set android:exported="false"; Telecom must be able to bind to it.
+            METADATA_IN_CALL_SERVICE_RINGING is intentionally omitted so the system
+            plays the incoming-call ringtone.
+        -->
+        <service
+            android:name=".service.RannaInCallService"
+            android:exported="true"
+            android:permission="android.permission.BIND_INCALL_SERVICE">
+            <meta-data
+                android:name="android.telecom.IN_CALL_SERVICE_UI"
+                android:value="true" />
+            <intent-filter>
+                <action android:name="android.telecom.InCallService" />
+            </intent-filter>
+        </service>
+
+        <!-- Foreground service that drives the automatic calling queue. -->
+        <service
+            android:name=".service.RannaCallService"
+            android:exported="false"
+            android:foregroundServiceType="phoneCall"
+            tools:targetApi="34" />
+    </application>
+
+</manifest>
