@@ -1,18 +1,18 @@
 # Ranna – Automatic Calling Assistant
 
-Ranna is a native Android app that runs a hands-free calling routine over a saved contact list with a single tap. **Version 1.2.0** adds three major capabilities on top of v1.1.0:
+Ranna is a native Android app that runs a hands-free calling routine over a saved contact list with a single tap. **Version 1.3.0** is a small maintenance update on top of v1.2.0:
 
-1. **Automatic call termination on answer (global, both calling modes):** the moment Telecom reports the call as answered (`ACTIVE`), Ranna disconnects it immediately, so no conversation can take place. The 3–4 ring timer is never waited out after an answer.
-2. **Smart automatic retry:** if an attempt fails (busy, rejected, switched off, unavailable, network error, call could not be completed, unknown failure), Ranna waits the configured retry delay (default **5 s**) and retries the same contact **exactly once**. If the second attempt also fails, the contact is marked Failed and the queue moves on. Never more than 2 attempts total.
-3. **Import contact groups from the phone:** a new **Import Contact Groups** button reads the groups exposed by Android's Contacts Provider, shows each group with its contact count, lists the people inside, and lets you import the whole group or selected people (including contacts with several phone numbers) into Short Ringing or Full Ringing — without touching the phone's own contacts or groups.
+1. **Full Ringing never retries (critical fix):** each Full Ringing contact is called **exactly once**. When a Full Ringing call ends (no answer, busy, rejected, unavailable, network error, unknown), the result is recorded and the queue moves straight to the next contact. The same contact is never re-called and duplicate Android call-state callbacks cannot restart it. Retry settings (max attempts, retry delay) apply to **Short Ringing only**; there is no option to enable retries for Full Ringing. Answered calls are still ended immediately in both modes.
+2. **Clear explanations for every call result:** tap any row in **History** to open a detail sheet showing what happened, possible reasons, whether the issue is on your phone / the recipient / the network, whether the recipient definitely rejected the call, whether the exact cause can be determined, and what the app did next. Uncertain causes are never stated as facts.
+3. **Organised Settings that apply live:** Settings is grouped into clear sections (Calling rhythm, Rules & audio, Retry — Short Ringing only, Notifications, Display), every option explains itself and shows its current value, and changes are saved immediately and picked up from the next contact without interrupting the active call. New options: **Detailed notifications during calls** and **Show explanation when tapping a result**.
 
 The calling routine itself is unchanged:
 
 1. Call the first selected contact in the **Short Ringing** group.
 2. Let the phone ring **3 or 4 times** (configurable), then end the call if nobody answers.
 3. If someone answers, end the call immediately, wait the delay between contacts (**5 s** default), and call the next contact.
-4. After all Short Ringing contacts, call the **Full Ringing** contacts, which ring until answered, declined, or ended by the network — no short ring timer. If someone answers, the call is ended immediately.
-5. If a call fails, retry that contact once after the retry delay, then continue.
+4. After all Short Ringing contacts, call the **Full Ringing** contacts, which ring until answered, declined, or ended by the network — no short ring timer. If someone answers, the call is ended immediately. Each Full Ringing contact is called once and never retried.
+5. If a Short Ringing call fails, retry that contact once after the retry delay, then continue.
 
 Built with Kotlin, Jetpack Compose, Room, the Android Telecom framework, and a foreground `phoneCall` service. Supports Android 10+ (API 29–35) with particular attention to Samsung Galaxy A16/A18 on One UI.
 
@@ -22,21 +22,21 @@ Built with Kotlin, Jetpack Compose, Room, the Android Telecom framework, and a f
 
 | Item | Value |
 | --- | --- |
-| Signed release APK | `dist/Ranna-v1.2.0-release.apk` |
+| Signed release APK | `dist/Ranna-v1.3.0-release.apk` |
 | Gradle output copy | `app/build/outputs/apk/release/app-release.apk` |
 | Package | `com.ranna.callingassistant` (unchanged) |
-| Version | 1.2.0 (versionCode 3) |
+| Version | 1.3.0 (versionCode 4) |
 | Min / target SDK | 29 (Android 10) / 35 (Android 15) |
-| Size | ~41.6 MB |
-| SHA-256 | `4ccf660c0561613a5a7439f8aba61aab9290c49dcbd00e004d8eb1a31ec52a8d` |
+| Size | ~41.7 MB |
+| SHA-256 | `82c33ad6d4b23dd914b0ec8be20162d455cebf69f625e6271af81df4ceff4491` |
 | Signing | APK Signature Scheme v2, RSA 2048, certificate `CN=Ranna, O=Ranna, L=Cairo, C=EG` |
-| Certificate SHA-256 | `38e7241401c134f8db6811e1ad99f42ba87395e70445d49b89afa2162c822e9e` (identical to v1.0.0 and v1.1.0) |
+| Certificate SHA-256 | `38e7241401c134f8db6811e1ad99f42ba87395e70445d49b89afa2162c822e9e` (identical to v1.0.0, v1.1.0 and v1.2.0) |
 
 The APK is signed with the same local release keystore as v1.0.0/v1.1.0 (`keystore/ranna-release.jks`, credentials in `keystore.properties`). Keep that keystore safe: future updates must be signed with the same key to install over this version.
 
 ### Updating from v1.0.0 or v1.1.0 without losing data
 
-The package name (`com.ranna.callingassistant`) and the signing certificate are unchanged, so Android treats v1.2.0 as an in-place update:
+The package name (`com.ranna.callingassistant`) and the signing certificate are unchanged, so Android treats v1.3.0 as an in-place update (from any earlier version). **v1.3.0 makes no database schema change** — only two new DataStore keys with defaults (`show_explanations`, `notify_call_details`), so contacts, history and existing settings are untouched:
 
 - **Contacts are preserved.** The Room database moves to **v3** with `MIGRATION_2_3`, which only runs `ALTER TABLE contacts ADD COLUMN sourceGroup TEXT` (nullable). Existing contacts keep their group, order, selection, and numbers; their new `sourceGroup` is empty.
 - **Users coming directly from v1.0.0** are migrated v1 → v2 → v3 in one go: old contacts become Short Ringing contacts in their old order.
@@ -48,14 +48,14 @@ The package name (`com.ranna.callingassistant`) and the signing certificate are 
 ### Option A – Copy to the phone
 
 1. Connect the Samsung phone to the PC with a USB cable (allow file transfer).
-2. Copy `dist/Ranna-v1.2.0-release.apk` to the phone's `Download` folder.
-3. On the phone, open **My Files → Downloads → Ranna-v1.2.0-release.apk** and tap **Install**. When installing over an older version, Android shows an **Update** prompt — your data stays intact.
+2. Copy `dist/Ranna-v1.3.0-release.apk` to the phone's `Download` folder.
+3. On the phone, open **My Files → Downloads → Ranna-v1.3.0-release.apk** and tap **Install**. When installing over an older version, Android shows an **Update** prompt — your data stays intact.
 4. If prompted, allow **Install unknown apps** for My Files. If Play Protect warns about an app from outside the store, tap **More details → Install anyway**.
 
 ### Option B – Install / update over ADB
 
 ```bash
-adb install -r Ranna-v1.2.0-release.apk
+adb install -r Ranna-v1.3.0-release.apk
 ```
 
 `-r` reinstalls while keeping app data. Do **not** run `adb uninstall` first unless you are willing to lose contacts, history, and settings.
@@ -65,6 +65,17 @@ adb install -r Ranna-v1.2.0-release.apk
 `INSTALL_FAILED_UPDATE_INCOMPATIBLE` or "App not installed" means the installed copy was signed with a different key than this APK (for example, a debug build or a build from another machine). This cannot happen when updating from the delivered `Ranna-v1.0.0-release.apk` or `Ranna-v1.1.0-release.apk` because all three use the same keystore.
 
 ---
+
+## What's new in 1.3.0
+
+| Area | Change |
+| --- | --- |
+| **Full Ringing fix** | Full Ringing contacts are called exactly once. `CallOutcomeClassifier` returns "not retryable" for `CallingMode.FULL` regardless of outcome, and the service caps attempts at 1 for Full Ringing (`attemptsFor`). Any network end after ringing is recorded as final and the queue advances; the same contact is never re-called. Answered calls still disconnect immediately. |
+| **Result explanations** | New `ExplanationCode` (22 codes) + `ResultExplanation` (title, summary, what happened, possible reasons, source, can the rejection be confirmed?, can the exact cause be determined?, what the app did next) in `domain/model/CallExplanation.kt` and `i18n/Explanations.kt`, mapped from stored history codes (and legacy v1 English strings) by `CallResultExplainer`. Arabic and English wording explicitly avoids claiming unknown causes as facts. |
+| **Call result detail sheet** | Tapping a history row opens `CallResultSheet` with the explanation sections and the recorded result (reason, note, mode, ring time, talk time when answered). |
+| **Settings** | Reorganised into Calling rhythm, Rules & audio, Retry settings (Short Ringing only), Notifications, Display. All settings can be changed while a session is running; the service re-reads settings before each contact, so changes apply from the next call without interrupting the current one. Reset to defaults stays disabled during a session. |
+| **New settings** | `Detailed notifications during calls` (`notify_call_details`, default ON — when off, the required ongoing notification shows generic text) and `Show explanation when tapping a result` (`show_explanations`, default ON — when off, tapping a history row shows a hint instead of the sheet). |
+| **Arabic wording** | Results avoid over-claiming: `الخط مشغول`, `تم رفض المكالمة، إذا تأكد ذلك`, `الرقم غير متاح حاليًا`, `مشكلة في الشبكة`, `فشل الاتصال – السبب غير مؤكد`, `فشل الاتصال`, `انتهت المكالمة من جهة الطرف الآخر أو الشبكة`. |
 
 ## What's new in 1.2.0
 
@@ -448,7 +459,7 @@ cd Ranna-Automatic-Calling
 
 - Unit tests: `app/build/reports/tests/testDebugUnitTest/index.html`
 - Lint report: `app/build/reports/lint-results-debug.html`
-- Release APK: `app/build/outputs/apk/release/app-release.apk` (copied to `dist/Ranna-v1.2.0-release.apk`)
+- Release APK: `app/build/outputs/apk/release/app-release.apk` (copied to `dist/Ranna-v1.3.0-release.apk`)
 
 Release signing reads `keystore.properties` (store file `keystore/ranna-release.jks`, alias `ranna`). Debug builds use the `.debug` applicationId suffix and debug signing, so debug and release can be installed side by side.
 
