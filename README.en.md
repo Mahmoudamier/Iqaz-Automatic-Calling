@@ -1,12 +1,18 @@
 # Ranna – Automatic Calling Assistant
 
-Ranna is a native Android app that runs a hands-free calling routine over a saved contact list with a single tap. **Version 1.1.0** adds full Arabic/English support, reliable call-audio speakerphone control, and two independent calling modes per contact.
+Ranna is a native Android app that runs a hands-free calling routine over a saved contact list with a single tap. **Version 1.2.0** adds three major capabilities on top of v1.1.0:
+
+1. **Automatic call termination on answer (global, both calling modes):** the moment Telecom reports the call as answered (`ACTIVE`), Ranna disconnects it immediately, so no conversation can take place. The 3–4 ring timer is never waited out after an answer.
+2. **Smart automatic retry:** if an attempt fails (busy, rejected, switched off, unavailable, network error, call could not be completed, unknown failure), Ranna waits the configured retry delay (default **5 s**) and retries the same contact **exactly once**. If the second attempt also fails, the contact is marked Failed and the queue moves on. Never more than 2 attempts total.
+3. **Import contact groups from the phone:** a new **Import Contact Groups** button reads the groups exposed by Android's Contacts Provider, shows each group with its contact count, lists the people inside, and lets you import the whole group or selected people (including contacts with several phone numbers) into Short Ringing or Full Ringing — without touching the phone's own contacts or groups.
+
+The calling routine itself is unchanged:
 
 1. Call the first selected contact in the **Short Ringing** group.
 2. Let the phone ring **3 or 4 times** (configurable), then end the call if nobody answers.
-3. Wait **5 seconds** (configurable) and call the next contact.
-4. After all Short Ringing contacts, call the **Full Ringing** contacts, which ring until answered, declined, or ended by the network — no short ring timer.
-5. Answered calls are **never** ended by Ranna automatically; the queue pauses while the call is active and asks before continuing (unless automatic continuation is enabled in Settings).
+3. If someone answers, end the call immediately, wait the delay between contacts (**5 s** default), and call the next contact.
+4. After all Short Ringing contacts, call the **Full Ringing** contacts, which ring until answered, declined, or ended by the network — no short ring timer. If someone answers, the call is ended immediately.
+5. If a call fails, retry that contact once after the retry delay, then continue.
 
 Built with Kotlin, Jetpack Compose, Room, the Android Telecom framework, and a foreground `phoneCall` service. Supports Android 10+ (API 29–35) with particular attention to Samsung Galaxy A16/A18 on One UI.
 
@@ -16,59 +22,171 @@ Built with Kotlin, Jetpack Compose, Room, the Android Telecom framework, and a f
 
 | Item | Value |
 | --- | --- |
-| Signed release APK | `dist/Ranna-v1.1.0-release.apk` |
+| Signed release APK | `dist/Ranna-v1.2.0-release.apk` |
 | Gradle output copy | `app/build/outputs/apk/release/app-release.apk` |
 | Package | `com.ranna.callingassistant` (unchanged) |
-| Version | 1.1.0 (versionCode 2) |
+| Version | 1.2.0 (versionCode 3) |
 | Min / target SDK | 29 (Android 10) / 35 (Android 15) |
-| Size | ~41.4 MB |
-| SHA-256 | `8fabb85342e8a6a358e1f40ffd115b3eb84800d61b5d1fd744ddf3685418983a` |
+| Size | ~41.6 MB |
+| SHA-256 | `4ccf660c0561613a5a7439f8aba61aab9290c49dcbd00e004d8eb1a31ec52a8d` |
 | Signing | APK Signature Scheme v2, RSA 2048, certificate `CN=Ranna, O=Ranna, L=Cairo, C=EG` |
-| Certificate SHA-256 | `38e7241401c134f8db6811e1ad99f42ba87395e70445d49b89afa2162c822e9e` (identical to v1.0.0) |
+| Certificate SHA-256 | `38e7241401c134f8db6811e1ad99f42ba87395e70445d49b89afa2162c822e9e` (identical to v1.0.0 and v1.1.0) |
 
-The APK is signed with the same local release keystore as v1.0.0 (`keystore/ranna-release.jks`, credentials in `keystore.properties`). Keep that keystore safe: future updates must be signed with the same key to install over this version.
+The APK is signed with the same local release keystore as v1.0.0/v1.1.0 (`keystore/ranna-release.jks`, credentials in `keystore.properties`). Keep that keystore safe: future updates must be signed with the same key to install over this version.
 
-### Updating from v1.0.0 without losing data
+### Updating from v1.0.0 or v1.1.0 without losing data
 
-The package name (`com.ranna.callingassistant`) and the signing certificate are unchanged, so Android treats v1.1.0 as an in-place update:
+The package name (`com.ranna.callingassistant`) and the signing certificate are unchanged, so Android treats v1.2.0 as an in-place update:
 
-- **Existing contacts** are migrated into the **Short Ringing** group in their old order.
-- **Existing call history** is kept and shown with the new localized labels (old English history strings are translated when the app is in Arabic).
-- **Existing settings** are kept. The old "Pause when someone answers" switch maps to the new "Continue automatically after an answered call" switch with the opposite value, so the behaviour you had in v1.0.0 stays the same. The new "Automatic Speakerphone" setting starts **on**.
-- The app never deletes or resets your database during the update. The Room database is upgraded with a v1 → v2 migration (`ALTER TABLE` only).
+- **Contacts are preserved.** The Room database moves to **v3** with `MIGRATION_2_3`, which only runs `ALTER TABLE contacts ADD COLUMN sourceGroup TEXT` (nullable). Existing contacts keep their group, order, selection, and numbers; their new `sourceGroup` is empty.
+- **Users coming directly from v1.0.0** are migrated v1 → v2 → v3 in one go: old contacts become Short Ringing contacts in their old order.
+- **History is preserved** and keeps rendering with the localized labels (old English history strings are translated when the app is in Arabic).
+- **Settings are preserved.** The three new keys (`end_when_answered`, `retry_delay_seconds`, `max_attempts`) are simply missing on old installs, so they fall back to their documented defaults: **end on answer ON**, **retry delay 5 s**, **max attempts 2**. Existing ring count, ring-cycle seconds, delay, speakerphone, skip, continue, and language settings are untouched.
+- **Behaviour change on update (intended):** v1.1.0 never ended answered calls. v1.2.0 ends them immediately by default, as requested. If you want the old "stay connected and pause" behaviour back, turn **Settings → Automatically end calls when answered** off — the old Continue/Skip settings still work in that mode.
+- The app never deletes or resets your database during the update.
 
 ### Option A – Copy to the phone
 
 1. Connect the Samsung phone to the PC with a USB cable (allow file transfer).
-2. Copy `dist/Ranna-v1.1.0-release.apk` to the phone's `Download` folder.
-3. On the phone, open **My Files → Downloads → Ranna-v1.1.0-release.apk** and tap **Install**. When installing over v1.0.0, Android shows an **Update** prompt — your data stays intact.
+2. Copy `dist/Ranna-v1.2.0-release.apk` to the phone's `Download` folder.
+3. On the phone, open **My Files → Downloads → Ranna-v1.2.0-release.apk** and tap **Install**. When installing over an older version, Android shows an **Update** prompt — your data stays intact.
 4. If prompted, allow **Install unknown apps** for My Files. If Play Protect warns about an app from outside the store, tap **More details → Install anyway**.
 
 ### Option B – Install / update over ADB
 
 ```bash
-adb install -r Ranna-v1.1.0-release.apk
+adb install -r Ranna-v1.2.0-release.apk
 ```
 
 `-r` reinstalls while keeping app data. Do **not** run `adb uninstall` first unless you are willing to lose contacts, history, and settings.
 
 ### If Android refuses to install the update
 
-`INSTALL_FAILED_UPDATE_INCOMPATIBLE` or "App not installed" means the installed copy was signed with a different key than this APK (for example, a debug build or a build from another machine). This cannot happen when updating from the delivered `Ranna-v1.0.0-release.apk` because both use the same keystore. If the keystore were ever lost, a new key could not update the old install; the only options would be to restore the original keystore, or uninstall (losing data) and install the new build.
+`INSTALL_FAILED_UPDATE_INCOMPATIBLE` or "App not installed" means the installed copy was signed with a different key than this APK (for example, a debug build or a build from another machine). This cannot happen when updating from the delivered `Ranna-v1.0.0-release.apk` or `Ranna-v1.1.0-release.apk` because all three use the same keystore.
 
 ---
 
-## What's new in 1.1.0
+## What's new in 1.2.0
 
 | Area | Change |
 | --- | --- |
-| **Language** | Full Arabic and English UI, notifications, errors, status lines, and history. Switch from the top-bar language pill or **Settings → Language**, at any time, with no restart. Arabic switches the whole layout to RTL, English to LTR; the choice is saved. |
-| **Speakerphone** | Clear speaker button on the active-session card and on the in-call screen, with ON/OFF status. New **Automatic Speakerphone** setting turns the loudspeaker on when each outgoing call starts; a manual toggle during a call always wins. Uses official Telecom call-audio APIs only. |
-| **Two calling modes** | Each contact belongs to **Short Ringing (3–4 rings)** or **Full Ringing** (rings until answered, declined, or ended by the network). Each group has its own select/clear, add, import, move, and reorder controls. |
-| **Answered calls** | Never auto-terminated. The queue pauses while the call is active; after the call ends Ranna pauses and asks you to tap Resume unless **Continue automatically after an answered call** is enabled. |
-| **Dashboard** | App name, language switch, setup status, two group counts, large START, PAUSE/RESUME, STOP, current contact and number, current calling mode, progress (`5 / 30`), live status, speaker toggle, and a daily summary card with a shortcut to History. |
-| **History** | Each row shows the outcome, the calling mode, duration/ring time, and a localized reason. |
-| **Data** | Room v1 → v2 migration preserves contacts, history, and settings. |
+| **End on answer** | New global setting **Automatically end calls when answered** (ON by default) for both Short Ringing and Full Ringing. As soon as Telecom reports `ACTIVE`/`HOLDING`, Ranna calls `Call.disconnect()` through its default-dialer `InCallService`. Ranna never disconnects in `DIALING`/`CONNECTING`/`RINGING`. |
+| **Retry** | One automatic retry for failed calls, after a configurable delay (default 5 s). Maximum attempts per contact is capped at **2** (original + one retry). Answered and normally unanswered calls are never retried. |
+| **Retry settings** | New **RETRY ON FAILURE** section in Settings with **Maximum attempts per contact** (1–2) and **Wait before retrying** (1–60 s), plus two notes explaining the retry policy and the voicemail limitation. |
+| **Import contact groups** | New **Import Contact Groups** button on the Contacts tab. Step 1: list phone groups with name, account (Google / Phone / account name) and callable contact count. Step 2: list the people inside, select the whole group or individual numbers, choose Short Ringing or Full Ringing, and import. Imported groups are summarised in an **Imported groups** card. |
+| **Per-contact statuses** | `Waiting`, `Calling`, `Ringing`, `Answered – Call Ended`, `Retry Pending`, `Retrying`, `Failed`, `Skipped`, `Completed` — shown on each contact row, plus an `Attempt 2 of 2` chip on the contact being retried and on the active session card. |
+| **History** | New reasons/notes: `Answered — call ended immediately`, `Answered on the retry attempt`, `Attempt failed — retry scheduled`, `Retry failed — contact skipped`, `Retry attempt`, and `Could not end the call after it was answered…`. |
+| **Data** | Room v2 → v3 migration adds the nullable `sourceGroup` column; existing data untouched. |
+| **Dashboard** | Idle card chips now show end-on-answer state and the retry policy alongside ring count, delay, and speakerphone. |
+| **Arabic & English** | Every new string, status, error, and history code exists in both languages; Arabic stays fully RTL. |
+
+---
+
+## How automatic call termination on answer works
+
+### What Android exposes
+
+Only the **default phone app** can observe and control calls, through `InCallService` callbacks (`Call.Callback.onStateChanged`) and `TelecomManager`. Ranna implements a full `InCallService` (`RannaInCallService`) and holds the `ROLE_DIALER` role, so `CallSessionManager` receives every state change of the outgoing call.
+
+### Ranna's exact rule
+
+1. Ranna places the call with `TelecomManager.placeCall()` and tracks the outgoing `Call` by sequence number.
+2. It watches the real call state: `STATE_DIALING`/`STATE_CONNECTING`/`STATE_SELECTING_PHONE_ACCOUNT` → `STATE_RINGING` → `STATE_ACTIVE` (or `STATE_HOLDING`).
+3. **The first time the call reports `ACTIVE` or `HOLDING`**, Ranna marks the attempt as answered, cancels the Short Ringing ring timer, sets the status to `Answered — ending call…`, and calls `Call.disconnect()` on that call (the official default-dialer hang-up path).
+4. It then waits for the call to reach `DISCONNECTED`. If the disconnect has not taken effect after **5 seconds**, it re-issues `Call.disconnect()` up to **3 times** in total. If the call is still active after that, the session stops with the error *"Could not end the call after it was answered. Check the default phone app role."* rather than leaving a live conversation running.
+5. The contact is recorded as **Answered** with the reason `Answered — call ended immediately` (or `Answered on the retry attempt` if it answered on attempt 2), then Ranna waits the delay between contacts and continues.
+6. **No timer is used to guess an answer.** The Short Ringing timer only decides when to end an *unanswered* call. It is cancelled the moment `ACTIVE` arrives, and a separate flag tracks timer-driven hangups so a late answer can never be mistaken for a timer expiry. As an extra guard for coalesced callbacks, a non-zero `Call.Details.connectTimeMillis` on the final call also counts as answered.
+7. **Ranna never disconnects in `DIALING`, `CONNECTING`, or `RINGING`** because of the answer rule — the answer hang-up is only requested from the `ACTIVE`/`HOLDING` branch. The only other ways a not-yet-answered call is ended are: the Short Ringing timer expiring, pressing Pause or Stop, or the network ending the call.
+
+### Full Ringing
+
+Full Ringing has **no short ring timeout**. An unanswered call rings until the network ends it (decline, busy, missed, unavailable, or the 15-minute anti-stuck safety cap). If someone answers at any point, the call is ended immediately by the rule above. A long ringing period is never classified as a failure and never triggers a retry by itself — Ranna only classifies the attempt once the call actually ends.
+
+### Turning it off (legacy behaviour)
+
+**Settings → Automatically end calls when answered → Off** restores the v1.1 behaviour: an answered call stays connected, the queue pauses while you talk, and after the call ends Ranna either asks you to tap Resume or continues automatically if **Continue automatically after an answered call** is on. In this mode only the explicit **Stop** button (or the other party hanging up) ends an answered call.
+
+### Voicemail and automated answering — documented limitation
+
+Android and mobile networks **do not reliably tell a person apart from voicemail, an IVR, or an automated answering service**. Both a human answer and a voicemail greeting transition the call to `ACTIVE`. Ranna therefore treats **any** `ACTIVE`/`HOLDING` transition as answered and ends the call immediately — the same as for a person. This is the safe behaviour for a "short call, no conversation" assistant: if voicemail picks up, the call is ended right away and nothing is recorded. Ranna does **not** attempt to guess voicemail by audio, timers, or dial-tone tricks, because those workarounds are unreliable and undocumented. If the carrier does not report `ACTIVE` for a voicemail (some networks report `RINGING` until the greeting ends), the call follows the normal unanswered rules (Short Ringing timer or network termination) instead.
+
+---
+
+## How the smart retry system works
+
+### Attempt flow (per contact)
+
+```
+Attempt 1 → Answered?         → end immediately, mark Answered – Call Ended, next contact
+          → No answer?        → mark Completed, next contact (no retry)
+          → Cancelled?        → mark Skipped / pause / stop as appropriate
+          → Failed (retryable)? → record the failed attempt (retry scheduled)
+                                  wait retry delay (default 5 s)
+                                  Attempt 2 (the single retry)
+                                    → Answered  → mark Answered – Call Ended, next contact
+                                    → No answer → mark Completed, next contact
+                                    → Failed    → mark Failed, next contact
+                                    → Cancelled → pause/stop handling
+          → Failed (fatal)?   → stop the session with a clear error
+```
+
+- **Maximum attempts per contact is 2** (original call + one retry). The setting is clamped to 1–2, so a third attempt can never happen. Example: Ahmed fails → 5 s wait → Ahmed fails again → Ahmed is marked Failed and skipped → Mohamed is called.
+- The wait is shown live: status `Attempt 1 failed · retrying in 5s`, contact chip `Retry Pending`, then `Retrying (attempt 2 of 2)…` and the chip `Retrying`.
+- **Pause during the retry delay** holds the queue and re-applies the full retry delay after Resume. **Stop during the retry delay** marks that contact `Skipped` and ends the session safely.
+- A blocking call (incoming call or another call already active) during the retry delay pauses the queue with the usual incoming/other-call pause reason.
+
+### What counts as a failure (and what does not)
+
+Ranna classifies the attempt only from what Telecom actually reports as the disconnect cause — it never invents a reason.
+
+| Telecom disconnect kind | Classification | Retried? |
+| --- | --- | --- |
+| `BUSY` | Failed — Line busy | Yes, once |
+| `REJECTED` | Failed — Call declined | Yes, once |
+| `RESTRICTED` | Failed — Call restricted | Yes, once |
+| `ERROR` | Failed — Call error | Yes, once |
+| `NOT_SUPPORTED` | Failed — Calling not supported | Yes, once |
+| `OTHER` | Failed — Other network reason | Yes, once |
+| `REMOTE` / `UNKNOWN` **before** the call ever rang | Failed — Ended by the other side / unknown failure (reason stored as unknown, not guessed) | Yes, once |
+| `REMOTE` / `UNKNOWN` **after** ringing started | No answer (Short: `Ended by the other side`; Full: `No answer — call ended by the network`) | No — it was a normal unanswered call |
+| `MISSED` | No answer — Missed call | No |
+| `ANSWERED_ELSEWHERE` | No answer — Answered elsewhere | No |
+| `LOCAL` / `CANCELED` / `PULLED` | Cancelled | No |
+| `ACTIVE`/`HOLDING` (answered) | Answered — call ended immediately | Never |
+| Short Ringing timer expired | No answer after N estimated rings | No |
+| Full Ringing 15-minute safety cap | No answer — ended by the safety limit | No |
+| Fatal errors (permission lost, Telecom unavailable, could not end the call) | Failed — session stops with an error | No |
+
+Notes:
+
+- "Switched off", "unavailable", "network error", and "call could not be completed" are not exposed as distinct Android constants. Telecom reports them as `REMOTE`, `ERROR`, `UNKNOWN`, or `OTHER`; Ranna maps `ERROR`/`OTHER` to retryable failures and pre-ring `REMOTE`/`UNKNOWN` to an unknown/remote failure that is retried once, and stores exactly that — it does not claim to know the exact carrier reason.
+- If the phone could not place the call at all (`placeCall` threw) or the call never appeared in Telecom within 12 seconds, that is recorded as a failed attempt (`Could not place the call` / `Call did not start`) and is retried once like any other non-fatal failure.
+- A retried contact's final history row carries the note `Retry attempt` (unanswered on retry), `Retry failed — contact skipped` (failed on retry), or `Answered on the retry attempt`.
+
+---
+
+## Importing contact groups from the phone
+
+### What it does
+
+1. Tap **Import Contact Groups** on the Contacts tab (below *Phone contacts* and *Add manually*). If `READ_CONTACTS` has not been granted yet, Ranna requests it and explains why if you decline.
+2. **Step 1 – Groups:** Ranna reads the groups from Android's `ContactsContract.Groups` and counts, for each group, the member contacts that have at least one callable phone number. Each row shows the group title, `N contacts · Google/Phone/account`, and only groups with at least one callable member are listed.
+3. **Step 2 – People:** tap a group to see its members (one row per phone number, so a contact with two numbers appears twice and each number can be selected individually). Use **Select entire group** / **Clear selection** or tick individual rows. Choose the target Ranna group — **Short Ringing** or **Full Ringing** — and tap Import.
+4. **Result:** contacts are added to the chosen Ranna group and tagged with the source group name. The **Imported groups** card on the Contacts tab summarises them (`Family · 12`). Duplicates are skipped automatically (by normalized number), so importing the same group again adds nothing twice. Existing Ranna contacts are never modified or removed.
+
+### How it is implemented
+
+- `DeviceContactsDataSource.loadContactGroups()` reads `ContactsContract.Groups` (`_ID`, `TITLE`, `ACCOUNT_TYPE`, `ACCOUNT_NAME`, with a `DELETED = 0` selection and an automatic fallback without that selection for providers that reject the column), reads group memberships from `ContactsContract.Data` where `MIMETYPE = vnd.android.cursor.item/group_membership` (`GROUP_ROW_ID`, `CONTACT_ID`), and reads phone numbers from `CommonDataKinds.Phone` (`CONTACT_ID`, `DISPLAY_NAME`, `NUMBER`).
+- `ContactGroupAssembler` (pure Kotlin, unit-tested) assembles the lists: counts only members with callable numbers, hides empty groups and groups with blank titles, collapses duplicate rows for the same title in the same account, keeps the same title in a different account as a separate group, expands multi-number contacts into one entry per number, and deduplicates by normalized number.
+- **Read-only:** Ranna only queries the provider. It never inserts, updates, or deletes any phone contact or phone group.
+
+### Samsung / ContactsProvider limitations (honest notes)
+
+- Only groups that the device's Contacts Provider actually exposes through `ContactsContract.Groups` are listed. Local phone groups and Google-synced groups are normally available.
+- **Samsung account / One UI "categories" or some synced groups may not be exposed** as `ContactsContract` groups, or may be exposed with an account type Ranna shows by account name. If a group you see in Samsung Contacts does not appear in the import list, the provider does not expose it to third-party apps; use **Phone contacts** to pick those people individually.
+- Groups with no members that have a callable phone number are hidden (they would import nothing).
+- Group titles are shown exactly as stored by the provider; two groups with the same title in different accounts are listed separately.
+- The group list is a snapshot taken when the sheet opens; use **Try again** or reopen the sheet after changing groups in Samsung Contacts.
 
 ---
 
@@ -78,11 +196,11 @@ Ranna needs a few system grants before it can place and end calls by itself. Ope
 
 ### 1. Phone permissions
 
-Allow **Phone** (`CALL_PHONE`, `READ_PHONE_STATE`, `READ_CALL_LOG`, `ANSWER_PHONE_CALLS`) and, optionally, **Contacts** (`READ_CONTACTS`, only needed to import phone contacts).
+Allow **Phone** (`CALL_PHONE`, `READ_PHONE_STATE`, `READ_CALL_LOG`, `ANSWER_PHONE_CALLS`) and, optionally, **Contacts** (`READ_CONTACTS`, only needed to import phone contacts and contact groups).
 
 ### 2. Make Ranna the default phone app
 
-Tap **Choose Ranna** and select **Ranna** in the system dialog. Android 10+ only lets the default phone app observe and end calls through Telecom. Ranna implements a full `InCallService` and in-call screen, so it works as a real dialer.
+Tap **Choose Ranna** and select **Ranna** in the system dialog. Android 10+ only lets the default phone app observe and end calls through Telecom. Ranna implements a full `InCallService` and in-call screen, so it works as a real dialer. Without this role, calls cannot be placed or ended automatically at all.
 
 Samsung path if the dialog does not appear: **Settings → Apps → Choose default apps → Phone app → Ranna**.
 
@@ -97,6 +215,7 @@ Tap **Allow background use**, then on One UI also add Ranna to **Never sleeping 
 ### 5. Add contacts
 
 - **Phone contacts** – import from the address book (searchable, multi-select, duplicates skipped). The import sheet lets you choose the target group: **Short Ringing (3–4 rings)** or **Full Ringing**.
+- **Import Contact Groups** – import a whole phone contact group or selected people from it (see above).
 - **Add manually** – type a name and number; the dialog also lets you choose the group.
 - Contacts can be moved between groups, reordered inside their group, and removed from the row's ⋮ menu.
 
@@ -107,45 +226,57 @@ Tap **Allow background use**, then on One UI also add Ranna to **Never sleeping 
 ### Dashboard (Contacts tab)
 
 - **Setup banner** – only shown while something is missing.
-- **Session card** – when idle: ready count, description of the routine, chips for Short Ringing ring count, selected Full Ringing count, delay, speakerphone mode, and answered-call handling; plus the last session summary. While running: current contact, number, mode pill, live status, ring dots (Short Ringing only), `current / total` progress, counts, **PAUSE/RESUME**, **STOP**, and the **Speaker: ON/OFF** button.
+- **Session card** – when idle: ready count, description of the routine, chips for Short Ringing ring count, selected Full Ringing count, delay, speakerphone mode, end-on-answer state, and the retry policy; plus the last session summary. While running: current contact, number, mode pill, `Attempt 2 of 2` pill when retrying, live status, ring dots (Short Ringing only), `current / total` progress, counts, **PAUSE/RESUME**, **STOP**, and the **Speaker: ON/OFF** button.
 - **Today card** – today's attempts, answered and no-answer counts, with a shortcut to History.
+- **Action buttons** – **Phone contacts**, **Add manually**, and **Import Contact Groups**.
+- **Imported groups card** – appears once contacts have been imported from a phone group; each chip shows `Group name · count`.
 - **Group sections** – **Short Ringing** and **Full Ringing**, each with its own header (title, badge, count, Select all / Clear all) and empty state with Add / Import buttons.
 
 ### Contact rows
 
-Each row shows a checkbox, avatar, name, number, mode badge (e.g. `3 rings` or `Full`), and — during and after a session — that contact's live status (`Queued`, `Calling…`, `Answered`, `No answer`, `Failed`, `Cancelled`). The ⋮ menu offers **Move to Full Ringing / Move to Short Ringing**, **Move up**, **Move down**, and **Remove**. Duplicate numbers are rejected.
+Each row shows a checkbox, avatar, name, number, mode badge (e.g. `3 rings` or `Full`), and — during and after a session — that contact's live status:
 
-### Calling order
+| Status | Meaning |
+| --- | --- |
+| **Waiting** | Queued, not called yet. |
+| **Calling** | Placing the call / dialing. |
+| **Ringing** | The call is ringing at the other end. |
+| **Answered – Call Ended** | The contact answered and Ranna ended the call immediately. |
+| **Retry Pending** | Attempt 1 failed; waiting the retry delay before the single retry. |
+| **Retrying** | The retry attempt is in progress (with an `Attempt 2 of 2` chip). |
+| **Failed** | All attempts failed; the contact was skipped. |
+| **Skipped** | Not completed because you paused or stopped before an answer. |
+| **Completed** | The call cycle finished without an answer (Short timer or network end). |
 
-Selected contacts are queued **Short Ringing first, then Full Ringing**, each group in the order shown on screen. The list is locked while a session is running.
+The ⋮ menu offers **Move to Full Ringing / Move to Short Ringing**, **Move up**, **Move down**, and **Remove**. Duplicate numbers are rejected.
+
+### Calling order and queue safety
+
+- Selected contacts are queued **Short Ringing first, then Full Ringing**, each group in the order shown on screen. The list is locked while a session is running.
+- Strictly **one outgoing call at a time**: the engine waits until the current call is fully `DISCONNECTED` before it starts the delay or the retry countdown, and it refuses to dial while any other call (incoming or external) is active — it pauses instead.
+- Call updates are matched by Telecom call sequence, so repeated or late callbacks cannot trigger a duplicate attempt or a second simultaneous call.
+- There are no infinite loops: a contact is called at most twice, and every wait (ring timer, hang-up timeout, retry delay, between-call delay) has a bounded duration or stops on Pause/Stop.
 
 ### Buttons and their exact behavior
 
 | Control | Behavior |
 | --- | --- |
 | **START CALLING** | Starts from the first selected Short Ringing contact, then the Full Ringing contacts. Refuses to start if setup is incomplete, nothing is selected, or another call is active. |
-| **Pause** | If a Short Ringing call is still dialing/ringing, that attempt is ended and will be retried after Resume. If the call was answered, Pause does **not** hang it up; the call stays connected and the queue waits. |
+| **Pause** | If a call is still dialing/ringing, that attempt is ended and will be retried after Resume. If the call is answered, with end-on-answer ON the call is already being disconnected; with end-on-answer OFF the answered call stays connected and the queue waits. During the retry delay, Pause holds the queue and the full retry delay is re-applied after Resume. |
 | **Resume** | Continues from the paused contact after the configured delay. |
-| **Stop** | Ends the session immediately. If a call placed by Ranna is active or answered, Stop hangs it up — this explicit action is the only way Ranna ends an answered call. |
+| **Stop** | Ends the session immediately. If a call placed by Ranna is active or answered, Stop hangs it up. During the retry delay the waiting contact is marked Skipped. |
 | **Speaker: ON / OFF** | Manual speakerphone toggle for the current call (enabled while a call is up). Always overrides the automatic speakerphone for that call. |
 
 ### Two calling modes in detail
 
-**Short Ringing (3–4 rings)** — existing v1 behaviour, now selectable between 3 and 4 rings. The timer starts when Telecom reports `RINGING`, or after an 8-second dialing grace period if the carrier never reports it. When `rings × seconds-per-ring` elapses and the call is still unanswered, Ranna disconnects. If the call is answered at any point, the timer is cancelled and the call is never auto-ended.
+**Short Ringing (3–4 rings)** — the timer starts when Telecom reports `RINGING`, or after an 8-second dialing grace period if the carrier never reports it. When `rings × seconds-per-ring` elapses and the call is still unanswered, Ranna disconnects. **If the call is answered at any point, the timer is cancelled and the call is ended immediately** (end-on-answer ON) — the timer is never waited out after an answer.
 
 **Full Ringing** — no 3–4 ring timer and no artificial short timeout. Ranna keeps the call ringing until:
-- the contact answers → the call stays connected until either side ends it (never auto-ended; Stop is the only exception);
-- the contact declines, the line is busy, the network rejects/ends the call → recorded with the specific reason (`Busy`, `Declined`, `Missed`, `Restricted`, `Answered elsewhere`, `Ended by the other side`, …);
+- the contact answers → the call is ended immediately (end-on-answer ON); with end-on-answer OFF it stays connected and only Stop or the other party ends it;
+- the contact declines, the line is busy, the network rejects/ends the call → the attempt is classified (see the retry table) and either retried once (failures) or recorded as unanswered with the specific reason;
 - **anti-stuck guards**:
   - if Telecom removes the call from its call list without a state change, Ranna waits a 2-second grace period and then treats the call as ended, so the queue cannot hang;
   - a **15-minute safety cap** per call ends a call that never produced any termination event (recorded as `No answer — ended by the 15-minute safety limit`). This is an anti-stuck guard for broken network signalling, not a ring limit.
-
-### Answered calls
-
-- Ranna never hangs up an answered call automatically.
-- While the answered call is active, the queue is paused (`CallActive`).
-- When the call ends, Ranna records the talk time and — unless **Continue automatically after an answered call** is on — pauses with "Call with … ended. Tap Resume to continue."
-- With automatic continuation on, Ranna waits the configured delay after the call ends and moves to the next contact.
 
 ### Settings tab
 
@@ -156,21 +287,26 @@ Selected contacts are queued **Short Ringing first, then Full Ringing**, each gr
   - **Seconds per ring (estimate)** – default 4 s (range 2–8).
   - Shows the estimated ringing time (`rings × seconds-per-ring`) and explains Full Ringing behaviour.
 - **Automation & audio**
+  - **Automatically end calls when answered** – default **ON**. On: disconnect the moment Telecom reports `ACTIVE`, for both groups. Off: legacy behaviour (call stays connected, queue pauses).
   - **Automatic speakerphone** – default on. Turns the loudspeaker on at the start of each outgoing call; off keeps the earpiece (or connected headset).
-  - **Continue automatically after an answered call** – default off (pause and ask after an answered call ends).
+  - **Continue automatically after an answered call** – default off. Only applies when end-on-answer is off.
   - **Skip unanswered & failed calls** – default on. Off pauses after an unsuccessful call until you tap Resume.
-  - Note that answered calls are never ended by Ranna's timer.
+  - A note explains the ACTIVE rule and the voicemail limitation.
+- **Retry on failure**
+  - **Maximum attempts per contact** – default 2, range 1–2 (original call + one retry).
+  - **Wait before retrying** – default 5 s, range 1–60.
+  - Notes explain which failures are retried and the voicemail/automated-answer limitation.
 - **Setup & permissions** – opens the setup sheet.
-- **How ring counting works** – the platform limitation and Ranna's estimate.
+- **How ring counting works** – the platform limitation, Ranna's estimate, and the retry rule.
 - **About** – version, privacy note, and **Reset settings to defaults** (keeps the selected language).
 
 ### History tab
 
-Every attempt is stored locally with contact, number, outcome, calling mode, time, duration/ring time, and a localized reason. Grouped by day with Today/Yesterday labels in the selected language, a daily summary, and Clear.
+Every attempt is stored locally with contact, number, outcome, calling mode, time, duration/ring time, and a localized reason. Grouped by day with Today/Yesterday labels in the selected language, a daily summary, and Clear. A failed attempt that is about to be retried appears as `Failed · Attempt failed — retry scheduled`, and the retry appears as a second row with the note `Retry attempt` (or its final result).
 
 ### Keypad (manual dialer)
 
-Because Ranna is the default phone app it also provides a keypad from the top bar. Manual calls also follow the **Automatic Speakerphone** setting (through Telecom's official extra and `CallSessionManager`). The keypad can fall back to the system dialer when Ranna is not the default phone app.
+Because Ranna is the default phone app it also provides a keypad from the top bar. Manual calls also follow the **Automatic Speakerphone** setting (through Telecom's official extra and `CallSessionManager`). The keypad can fall back to the system dialer when Ranna is not the default phone app. Manual calls are not queued and are not auto-ended by the answer rule.
 
 ### Language & RTL behaviour
 
@@ -190,18 +326,16 @@ Ranna never touches media volume and never uses deprecated audio-manager hacks. 
 2. **Enforce on Android 14+ (API 34+, including Galaxy A16/A18 on Android 14/15)**: `InCallService` reports `CallEndpoint`s. Ranna picks `CallEndpoint.TYPE_SPEAKER` and calls `InCallService.requestCallEndpointChange(endpoint, executor, OutcomeReceiver)`. If the endpoint list has not arrived yet, Ranna waits briefly and, if the device ignored the extra, falls back once (guarded) to the legacy route call.
 3. **Enforce on Android 10–13 (API 29–33)**: Ranna uses `InCallService.setAudioRoute(CallAudioState.ROUTE_SPEAKER)` — the only public call-audio routing API on those releases — and `ROUTE_EARPIECE` / the previous headset route when turning the speaker off.
 4. **State display**: the ON/OFF status comes from Telecom's actual `CallEndpoint` / `CallAudioState` callbacks, not from a local guess, with an optimistic update while an endpoint change is pending.
-5. **Manual override**: tapping the speaker button sets a per-call override flag; the automatic rule will not fight the user for the rest of that call. Turning the speaker off restores the previous non-speaker endpoint (Bluetooth headset → wired headset → earpiece) when still available.
+5. **Manual override**: tapping the speaker button sets a per-call override flag; the automatic rule will not fight the user for the rest of that call.
 
 **Limits to be aware of**
 
 - Call-audio routing is ultimately granted by Telecom and the device's audio HAL. On some Samsung/Bluetooth combinations the route change can take a moment or be deferred while a Bluetooth SCO link is connecting; Ranna's status follows what Telecom reports.
-- The fallback in step 2 exists for Android 14+ devices that do not publish endpoints promptly; it is guarded to run at most once per call.
-- During an incoming call, the speaker state follows the same call-audio APIs; answering uses the current route.
-- These flows could not be exercised on a physical Galaxy A16/A18 in this build environment (see Verification status); the code paths are compile-checked and lint-clean, and the API usage follows the official Telecom contracts.
+- With end-on-answer ON, a call lasts only moments after it becomes `ACTIVE`, so the speaker route may barely be audible before the call is disconnected — that is expected.
 
 ---
 
-## How the automatic ring-and-hang-up actually works (Short Ringing)
+## How ring counting works (Short Ringing)
 
 ### The restriction Android imposes
 
@@ -215,23 +349,15 @@ Android does not expose how many times the phone has rung at the other end. Call
 4. **If Telecom never reports `STATE_RINGING`**: Ranna waits an 8-second dialing grace period and starts the estimate anyway; the status line says "(estimated)".
 5. The hang-up moment is `rings × secondsPerRing` after the timer starts. With defaults that is `3 × 4 s = 12 s` of estimated ringing (or `4 × 4 s = 16 s` with 4 rings).
 6. Ranna disconnects via `Call.disconnect()` only while the call is still unanswered. A 6-second hang-up timeout guards against a stuck disconnect; if the call still cannot be ended, the session stops with a clear error instead of continuing blindly.
-7. **The instant Telecom reports `ACTIVE` or `HOLDING`, the ring timer is cancelled and the call is treated as answered.** Ranna never hangs up an answered call automatically.
+7. **The instant Telecom reports `ACTIVE` or `HOLDING`, the ring timer is cancelled and the call is ended immediately** (when end-on-answer is ON) or kept connected and paused (when it is OFF).
 
 ### Tuning and limitations
 
 - Ring cadence differs by carrier/country (roughly 3–5 s of ringback plus a pause). Default 4 s per ring is a good average; tune **Seconds per ring** if calls end too early or ring too long.
-- If a person answers just before the estimate expires, there is an inherent sub-second race; Ranna re-checks the latest call state immediately before hanging up and cancels if answered.
+- If a person answers just before the estimate expires, there is an inherent sub-second race; Ranna re-checks the latest call state before every timer-driven hang-up and cancels it if the call is answered.
 - VoLTE / Wi-Fi Calling may start ringback before or after the `RINGING` state; the 8-second grace fallback covers missing `RINGING`.
 - Carrier announcements ("the number you dialed…") count as ringing time.
 - These estimates apply **only** to Short Ringing contacts. Full Ringing contacts have no ring timer.
-
-### Platform limits Ranna respects
-
-- **Background activity starts**: Ranna uses a foreground service and notifications (with full-screen incoming-call notifications when allowed).
-- **Foreground service type `phoneCall`**: declared with `FOREGROUND_SERVICE_PHONE_CALL` and `MANAGE_OWN_CALLS`.
-- **Default dialer role**: requested through `RoleManager.ROLE_DIALER` with an explanation.
-- **`InCallService` UI**: Ranna's in-call screen is shown by its `InCallService`; the system ringtone plays normally.
-- **Battery optimization**: requested through the official system dialog, not silently forced.
 
 ---
 
@@ -243,7 +369,7 @@ Android does not expose how many times the phone has rung at the other end. Call
 | `READ_PHONE_STATE` | Check whether another call is already active before starting a session. |
 | `READ_CALL_LOG` | Required by Android for an app holding the default-dialer role. Ranna does not read or upload your call log. |
 | `ANSWER_PHONE_CALLS` | Answer/decline incoming calls from Ranna's in-call screen. |
-| `READ_CONTACTS` | Optional: import names/numbers from the address book. |
+| `READ_CONTACTS` | Optional: import names/numbers from the address book and read phone contact groups. Read-only. |
 | `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_PHONE_CALL` | Keep the calling routine alive between calls and during calls. |
 | `MANAGE_OWN_CALLS` | Telecom capability required for a calling app. |
 | `POST_NOTIFICATIONS` | Ongoing session notification with Pause/Resume/Stop and incoming-call notifications. |
@@ -266,37 +392,40 @@ app/src/main/java/com/ranna/callingassistant/
 │   ├── AppStrings.kt            Compile-checked English + Arabic string tables
 │   └── Localization.kt          LocalStrings/LocalAppLanguage, AppLocale, status/error/history localization
 ├── domain/
-│   ├── model/                   AppLanguage, Contact (+CallingMode), CallSettings, SessionModels, TelecomModels, CallHistory, AttemptResult
+│   ├── model/                   AppLanguage, Contact (+CallingMode, sourceGroup, PhoneGroup), CallSettings, SessionModels, TelecomModels, CallHistory, AttemptResult
 │   ├── repository/              Repository interfaces
 │   └── usecase/                 Contact / History / Settings / Session use cases
 ├── data/
-│   ├── local/                   Room entities, DAOs, RannaDatabase (v2 + MIGRATION_1_2)
-│   └── repository/              Repository implementations, DeviceContactsDataSource
+│   ├── local/                   Room entities, DAOs, RannaDatabase (v3 + MIGRATION_1_2, MIGRATION_2_3)
+│   └── repository/              Repository implementations, DeviceContactsDataSource (contacts, groups, group members)
 ├── service/
-│   ├── CallSessionManager.kt    Live Telecom calls, disconnect classification, speakerphone routing
+│   ├── CallSessionManager.kt    Live Telecom calls, disconnect classification, endActiveCall, speakerphone routing
 │   ├── RannaInCallService.kt    InCallService: call/audio/endpoint callbacks, in-call UI
-│   ├── RannaCallService.kt      Foreground phoneCall service: queue engine, Short/Full modes, history
+│   ├── RannaCallService.kt      Foreground phoneCall service: queue engine, auto-end on answer, retry loop, history
 │   └── CallNotificationHelper.kt Localized notification channels and builders
 ├── system/DeviceStatus.kt       Permission, role, notification, battery checks
-├── util/                        PhoneNumbers, TimeFormat, QueueOrder
+├── util/                        PhoneNumbers, TimeFormat, QueueOrder, CallOutcomeClassifier, ContactGroupAssembler
 └── ui/
     ├── MainActivity.kt          Top bar (language + setup + keypad), tabs, launchers, setup flow
-    ├── MainViewModel.kt         UI state from repositories + session + language + audio
+    ├── MainViewModel.kt         UI state from repositories + session + language + audio + group import
     ├── InCallActivity.kt        Full-screen call UI (answer/decline/end/mute/speaker status)
     ├── components/              Shared Compose components
-    ├── screens/                 Contacts (two groups), History, Settings, Import sheet, Setup sheet, Dialer sheet
+    ├── screens/                 Contacts (two groups, imported groups), History, Settings, Import contacts sheet, Import groups sheet, Setup sheet, Dialer sheet
     └── theme/                   Material 3 theme, RTL layout direction, Arabic typography
 ```
 
 ### How a session flows
 
 1. `MainViewModel` collects selected contacts and calls `StartCallingSessionUseCase`, which orders them with `QueueOrder.buildQueue` (Short Ringing first, then Full Ringing) and starts `RannaCallService` with the queue JSON (including each contact's mode).
-2. `RannaCallService` calls `startForeground()` with a `phoneCall` notification, then runs the queue in a coroutine.
-3. For each contact it calls `manager.prepareOutgoingCall(settings.autoSpeakerphone)`, then `TelecomManager.placeCall()` with the speakerphone extra, and tracks the outgoing call through `CallSessionManager.snapshot` and a `Channel` of updates.
-4. Short Ringing attempts run the ring ticker (250 ms) and disconnect at `rings × secondsPerRing`; Full Ringing attempts poll every 500 ms with the 15-minute safety cap and absent-call grace.
-5. Answered calls cancel any ring timer, keep the call connected, and pause the queue (`CallActive`). After the call ends the engine either pauses with `Paused(ANSWERED, name)` or continues automatically, based on the setting.
-6. Each attempt is written to Room history with a stable reason code and the calling mode; the UI renders statuses and history in the current language.
-7. On completion, stop, or error, the service records final counts, removes the ongoing notification, and stops itself.
+2. `RannaCallService` calls `startForeground()` with a `phoneCall` notification, then runs the queue in a coroutine. `maxAttempts` is read from settings and clamped to 1–2.
+3. For each contact, an attempt loop runs: `manager.prepareOutgoingCall(settings.autoSpeakerphone)`, then `TelecomManager.placeCall()` with the speakerphone extra, tracking the outgoing call through `CallSessionManager.snapshot` and a `Channel` of updates.
+4. Short Ringing attempts run the ring ticker (250 ms) and disconnect at `rings × secondsPerRing` if still unanswered; Full Ringing attempts poll every 500 ms with the 15-minute safety cap and absent-call guard.
+5. When the call reports `ACTIVE`/`HOLDING`:
+   - end-on-answer ON → `requestAnswerHangup()` calls `manager.endActiveCall(seq)`, status `AnsweredEnding`, re-issued up to 3 × 5 s, then `AttemptResult.Answered(endedByAnswer = true)`;
+   - end-on-answer OFF → legacy `CallActive` pause/continue flow.
+6. The attempt result is classified by `CallOutcomeClassifier`: answers and normal no-answers end the contact; retryable failures (`AttemptResult.Failed`, not fatal) record a `FAILED` history row with the note `retry_scheduled`, set the contact status `RETRY_PENDING`, run `waitBeforeRetry(...)`, and loop for attempt 2. Fatal failures break the loop with a `SessionStatus.Failure`.
+7. The final result of the contact is written to Room history with a stable reason code and the calling mode; the UI renders statuses and history in the current language. Then the between-calls delay runs and the next contact is called.
+8. On completion, stop, or error, the service records final counts, removes the ongoing notification, and stops itself.
 
 ### Tech stack
 
@@ -319,7 +448,7 @@ cd Ranna-Automatic-Calling
 
 - Unit tests: `app/build/reports/tests/testDebugUnitTest/index.html`
 - Lint report: `app/build/reports/lint-results-debug.html`
-- Release APK: `app/build/outputs/apk/release/app-release.apk` (copied to `dist/Ranna-v1.1.0-release.apk`)
+- Release APK: `app/build/outputs/apk/release/app-release.apk` (copied to `dist/Ranna-v1.2.0-release.apk`)
 
 Release signing reads `keystore.properties` (store file `keystore/ranna-release.jks`, alias `ranna`). Debug builds use the `.debug` applicationId suffix and debug signing, so debug and release can be installed side by side.
 
@@ -327,23 +456,36 @@ Release signing reads `keystore.properties` (store file `keystore/ranna-release.
 
 Verified automatically in this build environment:
 
-- `testDebugUnitTest`: **25/25 tests passed**
-  - `PhoneNumbersTest` – number cleaning/validation, dedupe keys, initials, settings clamping (3–4 rings), defaults (3 rings, 5 s delay, 4 s per ring, auto speaker on, auto-continue off), calling-mode helpers, duration formatting.
-  - `QueueOrderTest` – Short Ringing always before Full Ringing, saved order within each group, unselected excluded, deterministic tie-break.
-  - `LocalizationTest` – every English and Arabic string non-blank and structurally identical; Arabic text really in Arabic script; technical tokens stay Latin; `fmt` placeholders; all history codes localized; legacy v1 English history strings translated; session statuses, errors, and domain labels localized.
-  - `RannaDatabaseMigrationTest` (Robolectric, SDK 34, real SQLite file created with the exact v1 schema) – runs `MIGRATION_1_2` and verifies contacts and history survive with `mode = SHORT` and `sortOrder = id`; then moves a migrated contact to Full Ringing, adds a new contact, rejects duplicates, and reorders inside a group.
+- `testDebugUnitTest`: **41/41 tests passed**
+  - `PhoneNumbersTest` (11) – number cleaning/validation, dedupe keys, initials, settings clamping (3–4 rings, retry delay 1–60, max attempts 1–2), defaults (3 rings, 5 s delay, 4 s per ring, auto speaker on, auto-continue off, **end on answer on, retry delay 5 s, max attempts 2**), calling-mode helpers, duration formatting.
+  - `QueueOrderTest` (4) – Short Ringing always before Full Ringing, saved order within each group, unselected excluded, deterministic tie-break.
+  - `CallOutcomeClassifierTest` (8) – every disconnect kind maps to the documented outcome; busy/rejected/restricted/error/not-supported/other and pre-ring remote/unknown are retryable failures; post-ring remote/unknown is an unanswered call (no retry); local/cancelled/pulled are cancellations; `shouldRetry` is true only on attempt 1 with a cap of 2, never for answers, unanswered calls, cancellations, or fatal failures.
+  - `ContactGroupAssemblerTest` (5) – group counts only callable members; empty, blank-title, and duplicate groups hidden; same title in different accounts kept separate; multi-number contacts expand to one entry per number; duplicate numbers collapse; blank names fall back to the number.
+  - `LocalizationTest` (9) – every English and Arabic string non-blank and structurally identical; Arabic text really in Arabic script; technical tokens stay Latin; `fmt` placeholders; all history codes including the v1.2 retry/answer codes localized; legacy v1 English history strings translated; session statuses (`AnsweredEnding`, `Retrying`, `RetryPending`), errors (`HangupFailedAnswered`), and all nine per-contact statuses localized in both languages.
+  - `RannaDatabaseMigrationTest` (4, Robolectric SDK 34, real SQLite files created with the exact v1 and v2 schemas) – v1 → v3 keeps contacts and history (`mode = SHORT`, `sortOrder = id`, `sourceGroup = null`), moves groups, adds contacts, rejects duplicates, reorders; v2 → v3 keeps contacts, modes, sort order, and history; importing with a source group after v2 → v3 stores `sourceGroup` and re-importing the same group adds no duplicates.
 - `lintDebug`: **0 errors, 43 warnings** (all dependency-version notices and obsolete-SDK hints; no functional or permission warnings).
-- `assembleRelease`: **BUILD SUCCESSFUL**; APK verified with `apksigner verify` (v2 scheme, certificate SHA-256 `38e72414…` identical to v1.0.0) and `aapt2 dump badging` (`com.ranna.callingassistant`, versionCode 2, versionName 1.1.0, minSdk 29, targetSdk 35).
+- `assembleRelease`: **BUILD SUCCESSFUL**; APK verified with `apksigner verify` (v2 scheme, certificate SHA-256 `38e72414…` identical to v1.0.0/v1.1.0) and `aapt2 dump badging` (`com.ranna.callingassistant`, versionCode 3, versionName 1.2.0, minSdk 29, targetSdk 35).
 
-**Not verified on a physical device:** no Android phone or emulator was attached to this environment. The following items require a real Galaxy A16/A18 (or other Android 10–15 device) and were **not** runtime-tested here:
+**Not verified on a physical device:** no Android phone or emulator was attached to this environment, and in particular **no Samsung Galaxy device was available**. The following items were **not** runtime-tested here and need a real Android 10–15 phone (ideally the Samsung Galaxy A16/A18):
 
-1. Installing v1.1.0 over v1.0.0 and seeing old contacts/history/settings in the upgraded app.
-2. Actual ring-and-hang-up timing on Short Ringing with 3 and 4 rings.
-3. Full Ringing until answer/decline/busy/network end, including the 15-minute safety guard.
-4. Answered-call handling: queue pause, Resume prompt, and automatic continuation.
-5. Speakerphone turning on automatically at call start and manual ON/OFF during an active call (especially on Samsung Android 14/15).
-6. RTL layout and Arabic text rendering on a physical screen, and notification text after switching language.
-7. Background/battery behaviour on One UI.
+1. Installing v1.2.0 over v1.1.0 (and over v1.0.0) and seeing old contacts/history/settings intact.
+2. Answering during Short Ringing before the timer → call disconnects immediately, status `Answered – Call Ended`, queue continues after the delay.
+3. Answering during Full Ringing → call disconnects immediately, queue continues.
+4. Short Ringing with no answer → disconnects after the estimated ringing duration.
+5. Full Ringing with no answer → rings until the network ends it (no short timeout).
+6. Contact switched off / unavailable / network failure → one retry after 5 s.
+7. Busy / rejected → one retry after 5 s, then Failed and skip.
+8. Second attempt also fails → contact marked Failed, next contact called.
+9. Second attempt answers → `Answered – Call Ended` with note `Answered on the retry attempt`.
+10. Voicemail / automated answer → verify whether the carrier reports `ACTIVE` (call ends immediately) or keeps `RINGING` (normal unanswered flow), and note the result for your carrier.
+11. Importing a whole contact group.
+12. Importing selected people from a group.
+13. Re-importing the same group → no duplicates.
+14. Contacts with several phone numbers → each number listed and selectable individually.
+15. Pause / Resume, including during the retry delay.
+16. Stop, including during a call and during the retry delay.
+17. No duplicate or simultaneous calls when Telecom delivers repeated callbacks.
+18. Background/battery behaviour on One UI across a long queue.
 
 Please run through these on the phone; the sections above describe the expected behaviour for each.
 
@@ -353,19 +495,24 @@ Please run through these on the phone; the sections above describe the expected 
 
 | # | Check | Expected |
 | --- | --- | --- |
-| 1 | Install over v1.0.0 | Update installs; old contacts appear under Short Ringing in the old order; history and settings are intact. |
-| 2 | Switch English ↔ العربية in Settings and from the top bar | All screens, dialogs, sheets, notifications, and the in-call screen switch instantly; layout flips RTL/LTR; choice survives app restart. |
-| 3 | Short Ringing with 3 rings and with 4 rings | Unanswered call ends after the estimated window (`rings × seconds/ring`); status shows the ring dots and "estimated" when applicable. |
-| 4 | Full Ringing, unanswered but network ends call (busy/decline) | Call rings without the short timer; outcome recorded with the specific reason; queue moves on. |
-| 5 | Full Ringing, answered | Call stays connected; queue pauses; after hang-up, Resume prompt appears (unless auto-continue is on). |
-| 6 | Short Ringing, answered before the timer | Call is never hung up; same answered-call flow as #5. |
-| 7 | Pause during a ringing call | The ringing call ends, the contact is marked cancelled and retried after Resume. |
-| 8 | Pause during an answered call | Call stays connected; queue waits; Resume keeps the call. |
-| 9 | Stop during an answered call | The call ends; session stops; summary shows counts. |
-| 10 | Automatic Speakerphone ON | Each outgoing call starts on the loudspeaker; status pill shows "Speaker on". |
-| 11 | Automatic Speakerphone OFF | Each outgoing call starts on the earpiece (or connected headset); status shows "Earpiece". |
-| 12 | Manual speaker toggle during a call | Toggles the real call audio; automatic setting does not override the manual choice for that call. |
-| 13 | Move contact between groups / reorder / remove / multi-select | Group counts update; calling order follows Short first then Full; duplicates rejected; removal keeps history. |
+| 1 | Install over v1.1.0 | Update installs; contacts, history, and settings are intact; new settings show End on answer ON, retry delay 5 s, max attempts 2. |
+| 2 | Short Ringing, answer before the timer | Call disconnects within a moment of answering; row shows `Answered – Call Ended`; next contact is called after the delay. |
+| 3 | Full Ringing, answer | Same: immediate disconnect, `Answered – Call Ended`, queue continues. |
+| 4 | Short Ringing, no answer | Call ends after the estimated duration; row shows `Completed`; history says `No answer after N estimated rings`. |
+| 5 | Full Ringing, no answer, network ends the call | No short timeout; call rings until declined/missed/ended by the network; `Completed`; no retry. |
+| 6 | Contact switched off / unavailable / network failure | `Retry Pending` → `Retrying` (`Attempt 2 of 2`) after 5 s. |
+| 7 | Busy / rejected | One retry after 5 s; if it fails again → `Failed`, next contact called. |
+| 8 | Second attempt also fails | Contact `Failed`; history has `Attempt failed — retry scheduled` and `Retry failed — contact skipped`; next contact called. |
+| 9 | Second attempt answers | `Answered – Call Ended`; history note `Answered on the retry attempt`. |
+| 10 | Voicemail / automated answer | Call ends immediately if the network reports `ACTIVE`; otherwise follows the unanswered rules. |
+| 11 | Import whole group | All members with phone numbers are added to the chosen Ranna group; `Imported groups` chip appears. |
+| 12 | Import selected people | Only ticked rows are added. |
+| 13 | Re-import the same group | No duplicates added; message says how many were skipped. |
+| 14 | Contact with multiple numbers | Appears once per number in the group list; each number can be ticked separately. |
+| 15 | Pause / Resume | Paused: no new calls. Resume continues after the delay; a retry delay restarts after Resume. |
+| 16 | Stop | Session stops safely; an active call is ended; a contact waiting for retry is marked `Skipped`. |
+| 17 | Repeated callbacks / long queue | No duplicate or simultaneous calls; progress counts stay accurate. |
+| 18 | Switch English ↔ العربية | All new screens, statuses, notes, and history codes switch instantly; layout flips RTL/LTR. |
 
 ---
 
@@ -375,11 +522,12 @@ Please run through these on the phone; the sections above describe the expected 
 | --- | --- |
 | Setup pill says the default phone app is missing | Settings → Apps → Choose default apps → Phone app → Ranna. |
 | Session stops between calls | Battery → Background usage limits → Never sleeping apps → add Ranna; set Ranna's battery to Unrestricted. |
+| "Could not end the call after it was answered" | Ranna lost the ability to disconnect; check that Ranna is still the default phone app and restart the session. |
+| Call stays connected after an answer | Check **Settings → Automatically end calls when answered** is ON, and that Ranna is the default phone app. |
+| A contact is not retried after a failure | Normal unanswered calls (phone rang, nobody picked up) are not retried; only failures are. Check history for the recorded reason. |
 | Short Ringing calls end too early or ring too long | Adjust **Seconds per ring** in Settings (4 s default; try 5 s if the other side hears too few rings, 3 s if too many). |
-| No ringing state, call cut at the wrong time | Carrier/VoLTE may not report `RINGING`; Ranna uses the 8 s grace period + estimate. |
 | Full Ringing call still ends after 15 minutes | That is the anti-stuck safety cap for calls with no termination event from the network; the history reason says so. |
-| Speakerphone does not switch on some calls | Check that a call is actually up (the button is enabled while a call exists); Bluetooth headsets may take a moment to connect; the status pill reflects Telecom's real route. |
-| App still shows English after switching | The switch is instant; if a notification was already showing, it updates with the next state change. Reopen the app if a system-cached notification lingers. |
+| A Samsung contact group is missing from Import Contact Groups | The Samsung Contacts Provider does not expose that group to apps; import those people via **Phone contacts** instead. |
 | App says a call is already active | A call is in progress on the phone; end it and start again. |
 | No in-call screen on the lock screen | Allow notifications and full-screen intents for Ranna in Settings → Apps → Ranna. |
 
@@ -387,11 +535,15 @@ Please run through these on the phone; the sections above describe the expected 
 
 ## Known limitations
 
+- **Voicemail / automated answering cannot be distinguished from a person.** Any `ACTIVE`/`HOLDING` transition ends the call immediately; this is by design and documented above.
+- **Exact failure reasons are limited by Android.** "Switched off", "unavailable", and "network error" surface only as `REMOTE`, `ERROR`, `UNKNOWN`, or `OTHER`; Ranna retries safely without inventing a cause.
 - Remote ring count is not observable on Android; the Short Ringing timer is an estimate, documented above.
-- Answered calls are never ended automatically by design; only the explicit Stop action (or the other party hanging up) ends them.
 - Full Ringing has a 15-minute per-call safety cap so a missing network termination event cannot freeze the queue forever.
-- Speakerphone routing depends on Telecom and the device audio stack; the automatic rule uses the official extra plus `CallEndpoint` (Android 14+) or `setAudioRoute` (Android 10–13) and a single guarded fallback on Android 14+.
+- If disconnecting an answered call fails three times (5 s apart), the session stops with an error instead of leaving a live call running.
+- **Contact groups depend on the Contacts Provider.** Some Samsung account or synced groups may not be exposed through `ContactsContract.Groups`; those can only be imported person by person via **Phone contacts**.
+- Speakerphone routing depends on Telecom and the device audio stack; with end-on-answer ON, a call lasts only moments after `ACTIVE`.
 - No bundled Arabic font: Arabic is rendered with the device's system font (Noto Naskh/Droid Arabic on Samsung), which shapes Arabic correctly.
 - The first call after a reboot requires Ranna to have been opened at least once (Android does not deliver dialer role bindings to a stopped app until launch).
 - Some Samsung regional firmware may reset the default phone app after major system updates; re-select Ranna if prompted.
 - No multi-SIM selection UI: calls use the system default SIM.
+- No manual call is auto-ended or retried: the answer rule and retry system apply to queued contacts only.
