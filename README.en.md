@@ -1,18 +1,24 @@
 # Ranna – Automatic Calling Assistant
 
-Ranna is a native Android app that runs a hands-free calling routine over a saved contact list with a single tap. **Version 1.3.0** is a small maintenance update on top of v1.2.0:
+Ranna is a native Android app that runs a hands-free calling routine over a saved contact list with a single tap. **Version 1.4.0** adds three things on top of v1.3.0, without changing existing behaviour or data:
 
-1. **Full Ringing never retries (critical fix):** each Full Ringing contact is called **exactly once**. When a Full Ringing call ends (no answer, busy, rejected, unavailable, network error, unknown), the result is recorded and the queue moves straight to the next contact. The same contact is never re-called and duplicate Android call-state callbacks cannot restart it. Retry settings (max attempts, retry delay) apply to **Short Ringing only**; there is no option to enable retries for Full Ringing. Answered calls are still ended immediately in both modes.
+1. **Calling order setting:** call **Short Ringing first** (default, original behaviour) or **Full Ringing first**. Ordering never changes a contact's ringing mode or group, keeps the saved order inside each group, and never duplicates or skips a contact.
+2. **Scheduled calling (new Schedule tab):** pick a future date/time, choose contacts or whole groups, choose the order, review a summary, then save. Upcoming schedules can be edited, enabled/disabled, or deleted, survive closing the app, and are re-armed after reboot, app updates, and time/time-zone changes. A running session is never overlapped; a schedule that could not run is recorded as missed and never falsely reported as executed.
+3. **Flexible retries (Short Ringing only):** retry count **0, 1, 2, or 3** (0 = original attempt only, never retried). Full Ringing is still **always exactly one attempt**, and answer detection (immediate end on `ACTIVE`) is unchanged.
+
+What 1.3.0 added is still here:
+
+1. **Full Ringing never retries (critical fix):** each Full Ringing contact is called **exactly once**. When a Full Ringing call ends (no answer, busy, rejected, unavailable, network error, unknown), the result is recorded and the queue moves straight to the next contact. The same contact is never re-called and duplicate Android call-state callbacks cannot restart it. Retry settings (retry count, retry delay) apply to **Short Ringing only**; there is no option to enable retries for Full Ringing. Answered calls are still ended immediately in both modes.
 2. **Clear explanations for every call result:** tap any row in **History** to open a detail sheet showing what happened, possible reasons, whether the issue is on your phone / the recipient / the network, whether the recipient definitely rejected the call, whether the exact cause can be determined, and what the app did next. Uncertain causes are never stated as facts.
-3. **Organised Settings that apply live:** Settings is grouped into clear sections (Calling rhythm, Rules & audio, Retry — Short Ringing only, Notifications, Display), every option explains itself and shows its current value, and changes are saved immediately and picked up from the next contact without interrupting the active call. New options: **Detailed notifications during calls** and **Show explanation when tapping a result**.
+3. **Organised Settings that apply live:** Settings is grouped into clear sections (Language, Calling order, Calling rhythm, Rules & audio, Retry — Short Ringing only, Notifications, Display), every option explains itself and shows its current value, and changes are saved immediately and picked up from the next contact without interrupting the active call.
 
-The calling routine itself is unchanged:
+The calling routine itself is unchanged apart from the chosen order and retry count:
 
-1. Call the first selected contact in the **Short Ringing** group.
-2. Let the phone ring **3 or 4 times** (configurable), then end the call if nobody answers.
+1. Call the first selected contact in the group chosen by **Calling order** (Short Ringing by default, or Full Ringing if you switch it).
+2. Let a Short Ringing call ring **3 or 4 times** (configurable), then end the call if nobody answers.
 3. If someone answers, end the call immediately, wait the delay between contacts (**5 s** default), and call the next contact.
-4. After all Short Ringing contacts, call the **Full Ringing** contacts, which ring until answered, declined, or ended by the network — no short ring timer. If someone answers, the call is ended immediately. Each Full Ringing contact is called once and never retried.
-5. If a Short Ringing call fails, retry that contact once after the retry delay, then continue.
+4. Full Ringing contacts ring until answered, declined, or ended by the network — no short ring timer. If someone answers, the call is ended immediately. Each Full Ringing contact is called once and never retried.
+5. If a Short Ringing call fails, retry that contact up to the configured **retry count** (default 1, range 0–3) after the retry delay, then continue.
 
 Built with Kotlin, Jetpack Compose, Room, the Android Telecom framework, and a foreground `phoneCall` service. Supports Android 10+ (API 29–35) with particular attention to Samsung Galaxy A16/A18 on One UI.
 
@@ -22,49 +28,75 @@ Built with Kotlin, Jetpack Compose, Room, the Android Telecom framework, and a f
 
 | Item | Value |
 | --- | --- |
-| Signed release APK | `dist/Ranna-v1.3.0-release.apk` |
+| Signed release APK | `dist/Ranna-v1.4.0-release.apk` |
 | Gradle output copy | `app/build/outputs/apk/release/app-release.apk` |
 | Package | `com.ranna.callingassistant` (unchanged) |
-| Version | 1.3.0 (versionCode 4) |
+| Version | 1.4.0 (versionCode 5) |
 | Min / target SDK | 29 (Android 10) / 35 (Android 15) |
-| Size | ~41.7 MB |
-| SHA-256 | `82c33ad6d4b23dd914b0ec8be20162d455cebf69f625e6271af81df4ceff4491` |
+| Size | ~41.9 MB (43,943,892 bytes) |
+| SHA-256 | `25c196c2936c2c2cddeb3b18bf4b5b13272c6b890422e74fc380282ac432124e` |
 | Signing | APK Signature Scheme v2, RSA 2048, certificate `CN=Ranna, O=Ranna, L=Cairo, C=EG` |
-| Certificate SHA-256 | `38e7241401c134f8db6811e1ad99f42ba87395e70445d49b89afa2162c822e9e` (identical to v1.0.0, v1.1.0 and v1.2.0) |
+| Certificate SHA-256 | `38e7241401c134f8db6811e1ad99f42ba87395e70445d49b89afa2162c822e9e` (identical to v1.0.0 – v1.3.0) |
 
-The APK is signed with the same local release keystore as v1.0.0/v1.1.0 (`keystore/ranna-release.jks`, credentials in `keystore.properties`). Keep that keystore safe: future updates must be signed with the same key to install over this version.
+The APK is signed with the same local release keystore as every earlier version (`keystore/ranna-release.jks`, credentials in `keystore.properties`). Keep that keystore safe: future updates must be signed with the same key to install over this version.
 
-### Updating from v1.0.0 or v1.1.0 without losing data
+### Updating from any earlier version (v1.0.0 – v1.3.0) without losing data
 
-The package name (`com.ranna.callingassistant`) and the signing certificate are unchanged, so Android treats v1.3.0 as an in-place update (from any earlier version). **v1.3.0 makes no database schema change** — only two new DataStore keys with defaults (`show_explanations`, `notify_call_details`), so contacts, history and existing settings are untouched:
+The package name (`com.ranna.callingassistant`) and the signing certificate are unchanged, so Android treats v1.4.0 as an in-place update. **v1.4.0 makes no database schema change** (Room stays at v3). Two things are stored in DataStore instead:
 
-- **Contacts are preserved.** The Room database moves to **v3** with `MIGRATION_2_3`, which only runs `ALTER TABLE contacts ADD COLUMN sourceGroup TEXT` (nullable). Existing contacts keep their group, order, selection, and numbers; their new `sourceGroup` is empty.
-- **Users coming directly from v1.0.0** are migrated v1 → v2 → v3 in one go: old contacts become Short Ringing contacts in their old order.
-- **History is preserved** and keeps rendering with the localized labels (old English history strings are translated when the app is in Arabic).
-- **Settings are preserved.** The three new keys (`end_when_answered`, `retry_delay_seconds`, `max_attempts`) are simply missing on old installs, so they fall back to their documented defaults: **end on answer ON**, **retry delay 5 s**, **max attempts 2**. Existing ring count, ring-cycle seconds, delay, speakerphone, skip, continue, and language settings are untouched.
-- **Behaviour change on update (intended):** v1.1.0 never ended answered calls. v1.2.0 ends them immediately by default, as requested. If you want the old "stay connected and pause" behaviour back, turn **Settings → Automatically end calls when answered** off — the old Continue/Skip settings still work in that mode.
+- **Contacts are preserved** exactly as they are (group, order, selection, numbers, imported group names). Nothing is re-created or moved.
+- **History is preserved** and keeps rendering with the localized labels.
+- **Settings are preserved.** Existing keys are untouched. Retry is now stored as `retry_count`; on the first read of an old install it is derived from the old `max_attempts` value (`max_attempts − 1`, clamped to 0–3), so **max attempts 2 → 1 retry**, **1 → 0 retries**: the old behaviour is kept. Calling order defaults to **Short Ringing first** (the old behaviour). Both old and new keys are kept in sync.
+- **Schedules live in a separate DataStore file** (`ranna_schedules`), so **Reset settings** in the app never deletes your schedules, and schedules are kept across updates.
 - The app never deletes or resets your database during the update.
 
 ### Option A – Copy to the phone
 
 1. Connect the Samsung phone to the PC with a USB cable (allow file transfer).
-2. Copy `dist/Ranna-v1.3.0-release.apk` to the phone's `Download` folder.
-3. On the phone, open **My Files → Downloads → Ranna-v1.3.0-release.apk** and tap **Install**. When installing over an older version, Android shows an **Update** prompt — your data stays intact.
+2. Copy `dist/Ranna-v1.4.0-release.apk` to the phone's `Download` folder.
+3. On the phone, open **My Files → Downloads → Ranna-v1.4.0-release.apk** and tap **Install**. When installing over an older version, Android shows an **Update** prompt — your data stays intact.
 4. If prompted, allow **Install unknown apps** for My Files. If Play Protect warns about an app from outside the store, tap **More details → Install anyway**.
 
 ### Option B – Install / update over ADB
 
 ```bash
-adb install -r Ranna-v1.3.0-release.apk
+adb install -r Ranna-v1.4.0-release.apk
 ```
 
 `-r` reinstalls while keeping app data. Do **not** run `adb uninstall` first unless you are willing to lose contacts, history, and settings.
 
 ### If Android refuses to install the update
 
-`INSTALL_FAILED_UPDATE_INCOMPATIBLE` or "App not installed" means the installed copy was signed with a different key than this APK (for example, a debug build or a build from another machine). This cannot happen when updating from the delivered `Ranna-v1.0.0-release.apk` or `Ranna-v1.1.0-release.apk` because all three use the same keystore.
+`INSTALL_FAILED_UPDATE_INCOMPATIBLE` or "App not installed" means the installed copy was signed with a different key than this APK (for example, a debug build or a build from another machine). This cannot happen when updating from any delivered `Ranna-v1.x.x-release.apk` because all of them use the same keystore.
 
 ---
+
+## What's new in 1.4.0
+
+| Area | Change |
+| --- | --- |
+| **Calling order** | New setting **Calling order**: *Short Ringing first* (default, original behaviour) or *Full Ringing first*. `QueueOrder.buildQueue(contacts, order)` only changes which group is processed first; a contact's ringing mode and group membership are never changed, the saved order inside each group is kept, and every selected contact appears exactly once. The same rule applies to scheduled sessions (`QueueOrder.buildScheduledQueue`). |
+| **Scheduled calling** | New **Schedule** tab. Create a one-shot schedule: pick a future date and time, select contacts (with quick *Select all Short / Full* buttons), choose the calling order, and review the summary (time, contact count, order) before saving. The list shows upcoming schedules and past/executed ones with their status; each can be edited, switched on/off, or deleted (with confirmation). Stored in a separate DataStore file (`ranna_schedules`, JSON via `ScheduleCodec`). |
+| **How schedules run** | Each enabled schedule is registered with `AlarmManager.setExactAndAllowWhileIdle(RTC_WAKEUP, …)` (falling back to `setAndAllowWhileIdle` when exact alarms are not allowed). `ScheduleAlarmReceiver` hands the alarm to `ScheduleCoordinator`, which re-reads the schedule, checks it is due, **marks it consumed (disabled + recorded) before starting** so a duplicate alarm can never run it twice, then starts the normal foreground calling service with the schedule's own order. `ScheduleRescheduleReceiver` re-arms everything on boot, app update, time/time-zone change, and exact-alarm permission change; the app also reconciles on launch/resume. |
+| **Outcomes & honesty** | Every due schedule records one outcome: `Calling` (started), `Skipped – another session was running` (never overlaps a running session), `Needs setup` (permissions / default phone app missing), `Needs action` (Android refused the background start; the notification offers **Start now**), or `Missed` (time passed while the phone was off or the alarm was delayed beyond the 2-minute on-time window — it is never started late and never reported as executed). Notifications are posted for started, busy, needs-setup, needs-action, and missed. |
+| **Time zones & DST** | The picked local date/time is converted to an absolute UTC instant once, at creation (`SchedulePlanner.toEpochMillis` via `ZonedDateTime`). A nonexistent spring-forward time moves forward; an ambiguous fall-back time uses the earlier offset. Later time-zone or DST changes never shift the stored instant; the UI shows it in the device's current zone. |
+| **Flexible retry count** | Retry is now a **retry count** (0, 1, 2, or 3; default 1) instead of "max attempts 1–2". 0 = original attempt only, never retried; 1 = original + one retry; and so on up to 3 retries (4 attempts). **Short Ringing only** — Full Ringing is still always exactly one attempt. The classifier clamps the cap to 1–4 attempts, and the service never interrupts a call in progress when settings change. |
+| **Settings UI** | New **Calling order** card (two choices with a description of the selected one and a note that groups are not changed). The retry card's first stepper is now **Retry count** (`No retry` / `1 retry` / `N retries`). The idle dashboard card shows an order chip when both groups have selected contacts. |
+| **Data compatibility** | No Room schema change (stays v3). New DataStore keys `retry_count` and `call_order`; the legacy `max_attempts` is still written and used as a fallback so old installs keep their behaviour. Schedules are stored separately so *Reset settings* never deletes them. |
+| **Arabic & English** | Every new screen, dialog, status, notification, and error exists in both languages with full RTL/LTR support. |
+
+### Scheduled calling — Android and Samsung restrictions (honest notes)
+
+Android does not guarantee that any background alarm runs at an exact time. Ranna is built to be transparent about this rather than pretend otherwise:
+
+- **Exact alarms permission (Android 12+):** `SCHEDULE_EXACT_ALARM` is granted by the user (not at install). If it is not allowed, the Schedule tab shows a warning card with a button that opens the system screen; until then Ranna falls back to an **inexact** alarm, which Android may delay by several minutes. Android 14+ may also revoke it; Ranna re-arms when it is granted again.
+- **Doze and One UI battery management:** even exact alarms can be delayed in deep Doze. On Samsung, keep Ranna set to **Unrestricted** battery and in **Never sleeping apps** (see setup) to make on-time firing more likely. A delay of up to 2 minutes still runs; anything later is recorded as **Missed** instead of calling people late.
+- **Phone switched off / reboot:** `BOOT_COMPLETED` re-arms future schedules when Android delivers it (after the user unlocks the phone for the first time on some devices). Schedules whose time passed while the phone was off are marked **Missed** and a notification is shown — they are not run silently on boot.
+- **Background start limits (Android 12+):** if Android refuses the foreground-service start from the alarm receiver (rare, but possible on some OEM builds), the schedule is recorded as **Needs action** and a high-priority notification offers **Start now**; the alarm itself is never retried automatically.
+- **Running session:** if a calling session is already running when a schedule fires, the schedule is skipped with a notification; it never overlaps or queues behind the running session.
+- **One-shot only:** each schedule fires once and is then disabled; to repeat, edit the time and enable it again. There is no recurring schedule.
+- **Edits and deletions** cancel/replace the pending alarm. Contacts are snapshotted when the schedule is saved, so later changes to the contact list do not change an existing schedule.
+- **Schedules are not restored by Android backup** (backup is disabled by design; everything is stored locally).
 
 ## What's new in 1.3.0
 
@@ -133,15 +165,15 @@ Attempt 1 → Answered?         → end immediately, mark Answered – Call Ende
           → Cancelled?        → mark Skipped / pause / stop as appropriate
           → Failed (retryable)? → record the failed attempt (retry scheduled)
                                   wait retry delay (default 5 s)
-                                  Attempt 2 (the single retry)
+                                  next attempt, up to retryCount retries (0–3)
                                     → Answered  → mark Answered – Call Ended, next contact
                                     → No answer → mark Completed, next contact
-                                    → Failed    → mark Failed, next contact
+                                    → Failed    → retry again while retries remain, else mark Failed, next contact
                                     → Cancelled → pause/stop handling
           → Failed (fatal)?   → stop the session with a clear error
 ```
 
-- **Maximum attempts per contact is 2** (original call + one retry). The setting is clamped to 1–2, so a third attempt can never happen. Example: Ahmed fails → 5 s wait → Ahmed fails again → Ahmed is marked Failed and skipped → Mohamed is called.
+- **Retry count is 0, 1, 2, or 3** (default 1) for Short Ringing. 0 = original attempt only, never retried; 1 = original + one retry; 2 = original + two retries; 3 = original + three retries (4 attempts total). The value is clamped to 0–3 in settings and to 1–4 attempts in the classifier, so a larger number can never happen. **Full Ringing is always exactly one attempt** regardless of this setting. Example with retry count 1: Ahmed fails → 5 s wait → Ahmed fails again → Ahmed is marked Failed and skipped → Mohamed is called. The retry delay setting still applies between attempts; changing settings during a session applies from the next contact and never interrupts a call in progress.
 - The wait is shown live: status `Attempt 1 failed · retrying in 5s`, contact chip `Retry Pending`, then `Retrying (attempt 2 of 2)…` and the chip `Retrying`.
 - **Pause during the retry delay** holds the queue and re-applies the full retry delay after Resume. **Stop during the retry delay** marks that contact `Skipped` and ends the session safely.
 - A blocking call (incoming call or another call already active) during the retry delay pauses the queue with the usual incoming/other-call pause reason.
@@ -152,13 +184,13 @@ Ranna classifies the attempt only from what Telecom actually reports as the disc
 
 | Telecom disconnect kind | Classification | Retried? |
 | --- | --- | --- |
-| `BUSY` | Failed — Line busy | Yes, once |
-| `REJECTED` | Failed — Call declined | Yes, once |
-| `RESTRICTED` | Failed — Call restricted | Yes, once |
-| `ERROR` | Failed — Call error | Yes, once |
-| `NOT_SUPPORTED` | Failed — Calling not supported | Yes, once |
-| `OTHER` | Failed — Other network reason | Yes, once |
-| `REMOTE` / `UNKNOWN` **before** the call ever rang | Failed — Ended by the other side / unknown failure (reason stored as unknown, not guessed) | Yes, once |
+| `BUSY` | Failed — Line busy | Yes — Short Ringing only, up to the retry count |
+| `REJECTED` | Failed — Call declined | Yes — Short Ringing only, up to the retry count |
+| `RESTRICTED` | Failed — Call restricted | Yes — Short Ringing only, up to the retry count |
+| `ERROR` | Failed — Call error | Yes — Short Ringing only, up to the retry count |
+| `NOT_SUPPORTED` | Failed — Calling not supported | Yes — Short Ringing only, up to the retry count |
+| `OTHER` | Failed — Other network reason | Yes — Short Ringing only, up to the retry count |
+| `REMOTE` / `UNKNOWN` **before** the call ever rang | Failed — Ended by the other side / unknown failure (reason stored as unknown, not guessed) | Yes — Short Ringing only, up to the retry count |
 | `REMOTE` / `UNKNOWN` **after** ringing started | No answer (Short: `Ended by the other side`; Full: `No answer — call ended by the network`) | No — it was a normal unanswered call |
 | `MISSED` | No answer — Missed call | No |
 | `ANSWERED_ELSEWHERE` | No answer — Answered elsewhere | No |
@@ -263,7 +295,8 @@ The ⋮ menu offers **Move to Full Ringing / Move to Short Ringing**, **Move up*
 
 ### Calling order and queue safety
 
-- Selected contacts are queued **Short Ringing first, then Full Ringing**, each group in the order shown on screen. The list is locked while a session is running.
+- Selected contacts are queued in the order chosen by the **Calling order** setting: **Short Ringing first** (default) or **Full Ringing first**; inside each group the order shown on screen is kept. A contact's ringing mode and group never change. The list is locked while a session is running.
+- Scheduled sessions use their own saved order (chosen when the schedule was created) and their own contact snapshot; a schedule never starts while another session is running.
 - Strictly **one outgoing call at a time**: the engine waits until the current call is fully `DISCONNECTED` before it starts the delay or the retry countdown, and it refuses to dial while any other call (incoming or external) is active — it pauses instead.
 - Call updates are matched by Telecom call sequence, so repeated or late callbacks cannot trigger a duplicate attempt or a second simultaneous call.
 - There are no infinite loops: a contact is called at most twice, and every wait (ring timer, hang-up timeout, retry delay, between-call delay) has a bounded duration or stops on Pause/Stop.
@@ -292,6 +325,7 @@ The ⋮ menu offers **Move to Full Ringing / Move to Short Ringing**, **Move up*
 ### Settings tab
 
 - **Language** – English / العربية. Can be changed at any time, including during a session.
+- **Calling order** – **Short Ringing first** (default) or **Full Ringing first**. Never changes a contact's ringing type or group; each group keeps its saved order.
 - **Short Ringing group**
   - **Rings before ending** – 3 or 4 (default 3).
   - **Wait between calls** – default 5 s (range 1–60).
@@ -303,13 +337,21 @@ The ⋮ menu offers **Move to Full Ringing / Move to Short Ringing**, **Move up*
   - **Continue automatically after an answered call** – default off. Only applies when end-on-answer is off.
   - **Skip unanswered & failed calls** – default on. Off pauses after an unsuccessful call until you tap Resume.
   - A note explains the ACTIVE rule and the voicemail limitation.
-- **Retry on failure**
-  - **Maximum attempts per contact** – default 2, range 1–2 (original call + one retry).
+- **Retry on failure (Short Ringing only)**
+  - **Retry count** – default 1, range 0–3 (`No retry`, `1 retry`, `N retries`). 0 = never retried; 1 = original + one retry; 2–3 = that many extra attempts. Full Ringing is always one attempt.
   - **Wait before retrying** – default 5 s, range 1–60.
   - Notes explain which failures are retried and the voicemail/automated-answer limitation.
 - **Setup & permissions** – opens the setup sheet.
 - **How ring counting works** – the platform limitation, Ranna's estimate, and the retry rule.
 - **About** – version, privacy note, and **Reset settings to defaults** (keeps the selected language).
+
+### Schedule tab
+
+- **New schedule** – opens a sheet: date picker, time picker, contact selection (individual rows plus *Select all Short*, *Select all Full*, *Clear*), calling order (Short first / Full first), and a summary of time, contacts, and order. Save is enabled only when at least one contact is selected and the time is in the future.
+- **Upcoming** – enabled schedules that have not fired yet, with date/time, contact counts, order, a preview of names, and a switch to enable/disable. Each card has **Edit** and **Delete** (with confirmation).
+- **Past & results** – fired, disabled, or missed schedules with a status chip: `Scheduled`, `Disabled`, `Calling`, `Skipped – another session was running`, `Needs setup`, `Needs action`, or `Missed`.
+- **Exact alarm card** – shown only when exact alarms are not allowed, with a button to open the system permission screen.
+- **Limits note** – explains honestly that Android may delay alarms, that the phone must be on, and that missed schedules are never run late.
 
 ### History tab
 
@@ -386,6 +428,8 @@ Android does not expose how many times the phone has rung at the other end. Call
 | `POST_NOTIFICATIONS` | Ongoing session notification with Pause/Resume/Stop and incoming-call notifications. |
 | `USE_FULL_SCREEN_INTENT` | Show the incoming-call screen over the lock screen. |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Ask the user (in setup) for the battery exemption needed on Samsung devices. |
+| `SCHEDULE_EXACT_ALARM` | Fire a scheduled session at its exact time (user-granted on Android 12+; Ranna falls back to an inexact alarm and explains this in the Schedule tab when not allowed). |
+| `RECEIVE_BOOT_COMPLETED` | Re-arm future schedules after a reboot or app update, and mark schedules missed while the phone was off. |
 
 Ranna stores contacts, history, and settings only on the device (Room database + DataStore). Cloud backup and device transfer are disabled via backup rules; there is no internet permission, no analytics, and no network code.
 
@@ -403,32 +447,38 @@ app/src/main/java/com/ranna/callingassistant/
 │   ├── AppStrings.kt            Compile-checked English + Arabic string tables
 │   └── Localization.kt          LocalStrings/LocalAppLanguage, AppLocale, status/error/history localization
 ├── domain/
-│   ├── model/                   AppLanguage, Contact (+CallingMode, sourceGroup, PhoneGroup), CallSettings, SessionModels, TelecomModels, CallHistory, AttemptResult
-│   ├── repository/              Repository interfaces
+│   ├── model/                   AppLanguage, Contact (+CallingMode, sourceGroup, PhoneGroup), CallOrder, CallSettings, SessionModels, TelecomModels, CallHistory, AttemptResult, CallExplanation, ScheduledSession
+│   ├── repository/              Repository interfaces (including ScheduleRepository)
 │   └── usecase/                 Contact / History / Settings / Session use cases
 ├── data/
 │   ├── local/                   Room entities, DAOs, RannaDatabase (v3 + MIGRATION_1_2, MIGRATION_2_3)
-│   └── repository/              Repository implementations, DeviceContactsDataSource (contacts, groups, group members)
+│   └── repository/              Repository implementations, DeviceContactsDataSource, ScheduleRepositoryImpl + ScheduleCodec (separate DataStore file)
+├── schedule/
+│   ├── ScheduleAlarmScheduler.kt AlarmManager arming/cancelling, exact-alarm capability
+│   ├── ScheduleCoordinator.kt    At-most-once firing, reconcile, outcomes, notifications
+│   ├── ScheduleNotifier.kt       Schedule notifications and "Start now" action
+│   ├── ScheduleAlarmReceiver.kt  Alarm receiver → coordinator
+│   └── ScheduleRescheduleReceiver.kt Boot / update / time / time-zone / permission re-arm
 ├── service/
 │   ├── CallSessionManager.kt    Live Telecom calls, disconnect classification, endActiveCall, speakerphone routing
 │   ├── RannaInCallService.kt    InCallService: call/audio/endpoint callbacks, in-call UI
 │   ├── RannaCallService.kt      Foreground phoneCall service: queue engine, auto-end on answer, retry loop, history
 │   └── CallNotificationHelper.kt Localized notification channels and builders
 ├── system/DeviceStatus.kt       Permission, role, notification, battery checks
-├── util/                        PhoneNumbers, TimeFormat, QueueOrder, CallOutcomeClassifier, ContactGroupAssembler
+├── util/                        PhoneNumbers, TimeFormat, QueueOrder, CallOutcomeClassifier, ContactGroupAssembler, SchedulePlanner
 └── ui/
     ├── MainActivity.kt          Top bar (language + setup + keypad), tabs, launchers, setup flow
     ├── MainViewModel.kt         UI state from repositories + session + language + audio + group import
     ├── InCallActivity.kt        Full-screen call UI (answer/decline/end/mute/speaker status)
     ├── components/              Shared Compose components
-    ├── screens/                 Contacts (two groups, imported groups), History, Settings, Import contacts sheet, Import groups sheet, Setup sheet, Dialer sheet
+    ├── screens/                 Contacts (two groups, imported groups), Schedule + ScheduleSheet, History, Settings, Import contacts sheet, Import groups sheet, Setup sheet, Dialer sheet
     └── theme/                   Material 3 theme, RTL layout direction, Arabic typography
 ```
 
 ### How a session flows
 
-1. `MainViewModel` collects selected contacts and calls `StartCallingSessionUseCase`, which orders them with `QueueOrder.buildQueue` (Short Ringing first, then Full Ringing) and starts `RannaCallService` with the queue JSON (including each contact's mode).
-2. `RannaCallService` calls `startForeground()` with a `phoneCall` notification, then runs the queue in a coroutine. `maxAttempts` is read from settings and clamped to 1–2.
+1. `MainViewModel` collects selected contacts and calls `StartCallingSessionUseCase`, which orders them with `QueueOrder.buildQueue` using the saved `CallOrder` (Short Ringing first by default, or Full Ringing first) and starts `RannaCallService` with the queue JSON (including each contact's mode). A due schedule starts the same service through `RannaCallService.startIntent` with the queue built by `SchedulePlanner.buildQueue`.
+2. `RannaCallService` calls `startForeground()` with a `phoneCall` notification, then runs the queue in a coroutine. `retryCount` is read from settings (0–3) and turned into `maxAttempts = retryCount + 1`; Full Ringing is always capped at 1 attempt.
 3. For each contact, an attempt loop runs: `manager.prepareOutgoingCall(settings.autoSpeakerphone)`, then `TelecomManager.placeCall()` with the speakerphone extra, tracking the outgoing call through `CallSessionManager.snapshot` and a `Channel` of updates.
 4. Short Ringing attempts run the ring ticker (250 ms) and disconnect at `rings × secondsPerRing` if still unanswered; Full Ringing attempts poll every 500 ms with the 15-minute safety cap and absent-call guard.
 5. When the call reports `ACTIVE`/`HOLDING`:
@@ -459,7 +509,7 @@ cd Ranna-Automatic-Calling
 
 - Unit tests: `app/build/reports/tests/testDebugUnitTest/index.html`
 - Lint report: `app/build/reports/lint-results-debug.html`
-- Release APK: `app/build/outputs/apk/release/app-release.apk` (copied to `dist/Ranna-v1.3.0-release.apk`)
+- Release APK: `app/build/outputs/apk/release/app-release.apk` (copied to `dist/Ranna-v1.4.0-release.apk`)
 
 Release signing reads `keystore.properties` (store file `keystore/ranna-release.jks`, alias `ranna`). Debug builds use the `.debug` applicationId suffix and debug signing, so debug and release can be installed side by side.
 
@@ -467,36 +517,34 @@ Release signing reads `keystore.properties` (store file `keystore/ranna-release.
 
 Verified automatically in this build environment:
 
-- `testDebugUnitTest`: **41/41 tests passed**
-  - `PhoneNumbersTest` (11) – number cleaning/validation, dedupe keys, initials, settings clamping (3–4 rings, retry delay 1–60, max attempts 1–2), defaults (3 rings, 5 s delay, 4 s per ring, auto speaker on, auto-continue off, **end on answer on, retry delay 5 s, max attempts 2**), calling-mode helpers, duration formatting.
-  - `QueueOrderTest` (4) – Short Ringing always before Full Ringing, saved order within each group, unselected excluded, deterministic tie-break.
-  - `CallOutcomeClassifierTest` (8) – every disconnect kind maps to the documented outcome; busy/rejected/restricted/error/not-supported/other and pre-ring remote/unknown are retryable failures; post-ring remote/unknown is an unanswered call (no retry); local/cancelled/pulled are cancellations; `shouldRetry` is true only on attempt 1 with a cap of 2, never for answers, unanswered calls, cancellations, or fatal failures.
+- `testDebugUnitTest`: **72/72 tests passed** (0 skipped, 0 failed)
+  - `PhoneNumbersTest` (13) – number cleaning/validation, dedupe keys, initials, settings clamping (rings 3–4, delay 1–60, retry delay 1–60, **retry count 0–3 → max attempts 1–4**), defaults (3 rings, 5 s delay, 4 s per ring, auto speaker on, auto-continue off, end on answer on, **retry count 1, calling order Short Ringing first**), legacy `max_attempts` → `retryCount` mapping, duration formatting.
+  - `QueueOrderTest` (8) – Short Ringing first (default), **Full Ringing first**, mode/group never changed by ordering, saved order inside each group kept, 10 Short + 5 Full example in both orders with no duplicates or skips, unselected excluded, deterministic tie-break, scheduled snapshot queue in both orders.
+  - `CallOutcomeClassifierTest` (9) – every disconnect kind maps to the documented outcome; retryable failures are retried **up to the configured retry count (0, 1, 2, 3)** and capped at 3 retries / 4 attempts; **never retried for Full Ringing**; answers, unanswered calls, cancellations, and fatal failures are never retried.
+  - `ScheduleTest` (17, Robolectric SDK 34 for the JSON codec) – local time → instant in the chosen zone, DST spring-forward moves forward, fall-back uses the earlier offset, stored instant does not shift when the time zone changes, out-of-range time clamped, `isFuture`; `fireOutcome` ignores missing/disabled/consumed/not-due/too-late and returns STARTED / SKIPPED_BUSY / NEEDS_SETUP; `isMissed` boundary at the 2-minute window and never for disabled/consumed schedules; schedule queue in both orders with modes kept; snapshot selects only chosen contacts in saved group order; codec round-trip (pending and consumed/missed), empty/corrupt input, invalid entries skipped, unknown order/outcome/mode fall back safely.
   - `ContactGroupAssemblerTest` (5) – group counts only callable members; empty, blank-title, and duplicate groups hidden; same title in different accounts kept separate; multi-number contacts expand to one entry per number; duplicate numbers collapse; blank names fall back to the number.
-  - `LocalizationTest` (9) – every English and Arabic string non-blank and structurally identical; Arabic text really in Arabic script; technical tokens stay Latin; `fmt` placeholders; all history codes including the v1.2 retry/answer codes localized; legacy v1 English history strings translated; session statuses (`AnsweredEnding`, `Retrying`, `RetryPending`), errors (`HangupFailedAnswered`), and all nine per-contact statuses localized in both languages.
-  - `RannaDatabaseMigrationTest` (4, Robolectric SDK 34, real SQLite files created with the exact v1 and v2 schemas) – v1 → v3 keeps contacts and history (`mode = SHORT`, `sortOrder = id`, `sourceGroup = null`), moves groups, adds contacts, rejects duplicates, reorders; v2 → v3 keeps contacts, modes, sort order, and history; importing with a source group after v2 → v3 stores `sourceGroup` and re-importing the same group adds no duplicates.
+  - `LocalizationTest` (9) – every English and Arabic string (including the new Schedule, order, retry, and notification strings) non-blank and structurally identical; Arabic text really in Arabic script; technical tokens stay Latin; `fmt` placeholders; all history codes localized; legacy v1 English history strings translated; session statuses (`AnsweredEnding`, `Retrying(attempt, maxAttempts)`, `RetryPending`), errors, calling-order labels, schedule outcomes, and all per-contact statuses localized in both languages.
+  - `CallResultExplainerTest` (7) – every explanation code and legacy history string maps to a complete, non-over-claiming explanation in both languages.
+  - `RannaDatabaseMigrationTest` (4, Robolectric SDK 34, real SQLite files) – v1 → v3 and v2 → v3 migrations keep contacts, modes, sort order, and history; importing with a source group after v2 → v3 stores `sourceGroup` and re-importing the same group adds no duplicates. (Room schema is unchanged in v1.4.0.)
 - `lintDebug`: **0 errors, 43 warnings** (all dependency-version notices and obsolete-SDK hints; no functional or permission warnings).
-- `assembleRelease`: **BUILD SUCCESSFUL**; APK verified with `apksigner verify` (v2 scheme, certificate SHA-256 `38e72414…` identical to v1.0.0/v1.1.0) and `aapt2 dump badging` (`com.ranna.callingassistant`, versionCode 3, versionName 1.2.0, minSdk 29, targetSdk 35).
+- `assembleRelease`: **BUILD SUCCESSFUL**; APK verified with `apksigner verify` (v2 scheme, certificate SHA-256 `38e72414…` identical to v1.0.0 – v1.3.0) and `aapt2 dump badging` (`com.ranna.callingassistant`, versionCode 5, versionName 1.4.0, minSdk 29, targetSdk 35, declares `SCHEDULE_EXACT_ALARM` and `RECEIVE_BOOT_COMPLETED`).
 
 **Not verified on a physical device:** no Android phone or emulator was attached to this environment, and in particular **no Samsung Galaxy device was available**. The following items were **not** runtime-tested here and need a real Android 10–15 phone (ideally the Samsung Galaxy A16/A18):
 
-1. Installing v1.2.0 over v1.1.0 (and over v1.0.0) and seeing old contacts/history/settings intact.
-2. Answering during Short Ringing before the timer → call disconnects immediately, status `Answered – Call Ended`, queue continues after the delay.
-3. Answering during Full Ringing → call disconnects immediately, queue continues.
-4. Short Ringing with no answer → disconnects after the estimated ringing duration.
-5. Full Ringing with no answer → rings until the network ends it (no short timeout).
-6. Contact switched off / unavailable / network failure → one retry after 5 s.
-7. Busy / rejected → one retry after 5 s, then Failed and skip.
-8. Second attempt also fails → contact marked Failed, next contact called.
-9. Second attempt answers → `Answered – Call Ended` with note `Answered on the retry attempt`.
-10. Voicemail / automated answer → verify whether the carrier reports `ACTIVE` (call ends immediately) or keeps `RINGING` (normal unanswered flow), and note the result for your carrier.
-11. Importing a whole contact group.
-12. Importing selected people from a group.
-13. Re-importing the same group → no duplicates.
-14. Contacts with several phone numbers → each number listed and selectable individually.
-15. Pause / Resume, including during the retry delay.
-16. Stop, including during a call and during the retry delay.
-17. No duplicate or simultaneous calls when Telecom delivers repeated callbacks.
-18. Background/battery behaviour on One UI across a long queue.
+1. Installing v1.4.0 over v1.3.0 (and older versions) and seeing contacts/history/settings/schedules intact, with the old retry setting mapped to the same behaviour.
+2. Calling order Short Ringing first vs Full Ringing first with a mixed selection: only the group order changes; each contact keeps its mode; saved order inside each group; no duplicates or skips.
+3. Retry count 0 on a failing Short Ringing contact → no retry; retry count 2 → two retries; Full Ringing contact with retry count 3 → still exactly one attempt.
+4. Answering during Short Ringing before the timer → call disconnects immediately, status `Answered – Call Ended`, queue continues after the delay.
+5. Answering during Full Ringing → call disconnects immediately, queue continues.
+6. Short Ringing with no answer → disconnects after the estimated ringing duration.
+7. Full Ringing with no answer → rings until the network ends it (no short timeout).
+8. Voicemail / automated answer → verify whether the carrier reports `ACTIVE` (call ends immediately) or keeps `RINGING` (normal unanswered flow), and note the result for your carrier.
+9. Creating, editing, enabling/disabling, and deleting a schedule in both languages, including the summary before saving and the past-time validation.
+10. Closing and reopening the app → schedules are still listed; reboot → future schedules re-arm, schedules whose time passed while the phone was off are marked `Missed` with a notification and are not run.
+11. Granting/revoking exact-alarm permission → warning card appears/disappears and schedules are re-armed.
+12. Schedule firing while idle → session starts with the schedule's order and a "started" notification; firing while another session is running → skipped with a notification, no overlap.
+13. Importing a whole contact group / selected people / re-importing the same group → no duplicates; contacts with several numbers listed individually.
+14. Pause / Resume / Stop (including during a retry delay), repeated Telecom callbacks, and long-queue battery behaviour on One UI.
 
 Please run through these on the phone; the sections above describe the expected behaviour for each.
 
