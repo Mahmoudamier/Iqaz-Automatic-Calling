@@ -6,7 +6,7 @@
 
 «إيقاظ» (كان اسمه «رَنّة» في الإصدارات السابقة) تطبيق أندرويد لأتمتة الاتصالات الهاتفية، يساعد على تنفيذ قوائم الاتصالات اليومية تلقائيًا: إيقاف المكالمة فورًا عند الرد، وإعادة محاولة ذكية واحدة للمكالمات الفاشلة، واستيراد مجموعات جهات الاتصال من الهاتف، مع مجموعتَي رنين قصير وكامل، والتحكم في مكبر الصوت، ودعم اللغتين العربية والإنجليزية. وفي 1.5.0 تغيّر الاسم واللوجو والألوان وأُعيد تصميم صفحة جهات الاتصال، دون أي تغيير في منطق الاتصال أو الرنين أو الجدولة.
 
-**[⬇ تنزيل مباشر — تحميل تطبيق «إيقاظ» على الهاتف (ملف APK، أحدث إصدار v1.5.0)](https://github.com/Mahmoudamier/Ranna-Automatic-Calling/releases/latest/download/Iqaz-v1.5.0-release.apk)**
+**[⬇ تنزيل مباشر — تحميل تطبيق «إيقاظ» على الهاتف (ملف APK، أحدث إصدار v1.5.0)](https://github.com/Mahmoudamier/Iqaz-Automatic-Calling/releases/latest/download/Iqaz-v1.5.0-release.apk)**
 
 (اضغط الرابط أعلاه وسيبدأ تحميل ملف التثبيت مباشرة على هاتفك، ثم افتحه واضغط «تثبيت».)
 
@@ -209,7 +209,7 @@
 
 ### من GitHub Releases
 
-1. حمّل التطبيق مباشرة: **[تنزيل مباشر — Iqaz-v1.5.0-release.apk](https://github.com/Mahmoudamier/Ranna-Automatic-Calling/releases/latest/download/Iqaz-v1.5.0-release.apk)** (أحدث إصدار)، أو اختر أي إصدار من صفحة [الإصدارات](https://github.com/Mahmoudamier/Ranna-Automatic-Calling/releases).
+1. حمّل التطبيق مباشرة: **[تنزيل مباشر — Iqaz-v1.5.0-release.apk](https://github.com/Mahmoudamier/Iqaz-Automatic-Calling/releases/latest/download/Iqaz-v1.5.0-release.apk)** (أحدث إصدار)، أو اختر أي إصدار من صفحة [الإصدارات](https://github.com/Mahmoudamier/Iqaz-Automatic-Calling/releases).
 2. (اختياري لكن موصى به) تحقق من البصمة:
 
    ```
