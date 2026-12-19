@@ -1,10 +1,8 @@
-# Ranna – Automatic Calling Assistant
+# Iqaz – Automatic Calling Assistant (formerly Ranna)
 
-Ranna is a native Android app that runs a hands-free calling routine over a saved contact list with a single tap. **Version 1.4.0** adds three things on top of v1.3.0, without changing existing behaviour or data:
+Iqaz is a native Android app that runs a hands-free calling routine over a saved contact list with a single tap. **Version 1.5.0** renames the app from Ranna to **Iqaz** (إيقاظ) with a new logo and a deep-navy-and-gold identity drawn from it, and restyles the Contacts screen. The calling, ringing, retry, ordering and scheduling logic is unchanged, and the package name and signing certificate are the same throughout, so this is an in-place update with all data preserved.
 
-1. **Calling order setting:** call **Short Ringing first** (default, original behaviour) or **Full Ringing first**. Ordering never changes a contact's ringing mode or group, keeps the saved order inside each group, and never duplicates or skips a contact.
-2. **Scheduled calling (new Schedule tab):** pick a future date/time, choose contacts or whole groups, choose the order, review a summary, then save. Upcoming schedules can be edited, enabled/disabled, or deleted, survive closing the app, and are re-armed after reboot, app updates, and time/time-zone changes. A running session is never overlapped; a schedule that could not run is recorded as missed and never falsely reported as executed.
-3. **Flexible retries (Short Ringing only):** retry count **0, 1, 2, or 3** (0 = original attempt only, never retried). Full Ringing is still **always exactly one attempt**, and answer detection (immediate end on `ACTIVE`) is unchanged.
+Still here from 1.4.0: the **calling-order setting** (Short Ringing first by default, or Full Ringing first), **scheduled calling** (a new Schedule tab with exact alarms, reboot/time-change re-arming, and no overlap with a running session), and **flexible retries 0–3 for Short Ringing only** (Full Ringing is still always exactly one attempt, and answer detection — immediate end on `ACTIVE` — is unchanged).
 
 What 1.3.0 added is still here:
 
@@ -28,21 +26,21 @@ Built with Kotlin, Jetpack Compose, Room, the Android Telecom framework, and a f
 
 | Item | Value |
 | --- | --- |
-| Signed release APK | `dist/Ranna-v1.4.0-release.apk` |
+| Signed release APK | `dist/Iqaz-v1.5.0-release.apk` |
 | Gradle output copy | `app/build/outputs/apk/release/app-release.apk` |
 | Package | `com.ranna.callingassistant` (unchanged) |
-| Version | 1.4.0 (versionCode 5) |
+| Version | 1.5.0 (versionCode 6) |
 | Min / target SDK | 29 (Android 10) / 35 (Android 15) |
-| Size | ~41.9 MB (43,943,892 bytes) |
-| SHA-256 | `25c196c2936c2c2cddeb3b18bf4b5b13272c6b890422e74fc380282ac432124e` |
+| Size | ~42.4 MB (44,442,516 bytes) |
+| SHA-256 | `89a43bae2f389f434daae3c061cd72b7aab11ac1f6394a7200492e325959f356` |
 | Signing | APK Signature Scheme v2, RSA 2048, certificate `CN=Ranna, O=Ranna, L=Cairo, C=EG` |
-| Certificate SHA-256 | `38e7241401c134f8db6811e1ad99f42ba87395e70445d49b89afa2162c822e9e` (identical to v1.0.0 – v1.3.0) |
+| Certificate SHA-256 | `38e7241401c134f8db6811e1ad99f42ba87395e70445d49b89afa2162c822e9e` (identical to v1.0.0 – v1.4.0) |
 
 The APK is signed with the same local release keystore as every earlier version (`keystore/ranna-release.jks`, credentials in `keystore.properties`). Keep that keystore safe: future updates must be signed with the same key to install over this version.
 
-### Updating from any earlier version (v1.0.0 – v1.3.0) without losing data
+### Updating from any earlier version (v1.0.0 – v1.4.0) without losing data
 
-The package name (`com.ranna.callingassistant`) and the signing certificate are unchanged, so Android treats v1.4.0 as an in-place update. **v1.4.0 makes no database schema change** (Room stays at v3). Two things are stored in DataStore instead:
+The package name (`com.ranna.callingassistant`) and the signing certificate are unchanged, so Android treats v1.5.0 as an in-place update — only the displayed app name becomes **إيقاظ (Iqaz)** with its new logo and colors. **v1.5.0 makes no database schema change** (Room stays at v3), and contacts, history, settings and schedules are all preserved exactly as they were.
 
 - **Contacts are preserved** exactly as they are (group, order, selection, numbers, imported group names). Nothing is re-created or moved.
 - **History is preserved** and keeps rendering with the localized labels.
@@ -53,14 +51,14 @@ The package name (`com.ranna.callingassistant`) and the signing certificate are 
 ### Option A – Copy to the phone
 
 1. Connect the Samsung phone to the PC with a USB cable (allow file transfer).
-2. Copy `dist/Ranna-v1.4.0-release.apk` to the phone's `Download` folder.
-3. On the phone, open **My Files → Downloads → Ranna-v1.4.0-release.apk** and tap **Install**. When installing over an older version, Android shows an **Update** prompt — your data stays intact.
+2. Copy `dist/Iqaz-v1.5.0-release.apk` to the phone's `Download` folder.
+3. On the phone, open **My Files → Downloads → Iqaz-v1.5.0-release.apk** and tap **Install**. When installing over an older version, Android shows an **Update** prompt — your data stays intact.
 4. If prompted, allow **Install unknown apps** for My Files. If Play Protect warns about an app from outside the store, tap **More details → Install anyway**.
 
 ### Option B – Install / update over ADB
 
 ```bash
-adb install -r Ranna-v1.4.0-release.apk
+adb install -r Iqaz-v1.5.0-release.apk
 ```
 
 `-r` reinstalls while keeping app data. Do **not** run `adb uninstall` first unless you are willing to lose contacts, history, and settings.
@@ -70,6 +68,16 @@ adb install -r Ranna-v1.4.0-release.apk
 `INSTALL_FAILED_UPDATE_INCOMPATIBLE` or "App not installed" means the installed copy was signed with a different key than this APK (for example, a debug build or a build from another machine). This cannot happen when updating from any delivered `Ranna-v1.x.x-release.apk` because all of them use the same keystore.
 
 ---
+
+## What's new in 1.5.0
+
+| Area | Change |
+| --- | --- |
+| **Rename: Ranna → Iqaz** | The app is now called **إيقاظ (Iqaz)** on the device (its former name was Ranna). The package name (`com.ranna.callingassistant`), namespace and signing certificate are unchanged, so v1.5.0 installs in place over any earlier version with contacts, history, settings and schedules preserved. |
+| **New logo** | A new launcher icon ships at every density (foreground + round): a deep-navy roundel with a crescent-and-mosque skyline under a gold arch, and the إيقاظ wordmark. |
+| **New colors** | The palette is extracted from the logo: deep navy `#05162A` backgrounds/surfaces, royal blue secondaries, cream-gold `#F2D8A7` primary actions and dawn-amber highlights, in a unified dark theme (the old teal/green accents are gone). |
+| **Contacts screen redesign** | The Contacts screen is restyled in the new identity (group tabs, hero/session cards, contact rows and status chips) with the same features and behaviour: Short/Full Ringing groups, import from the phone and from contact groups, reordering, moving between groups, and per-contact statuses. |
+| **Calling logic unchanged** | No behaviour change to ringing (Short/Full), end-on-answer, retries, calling order or scheduling. Verified with the full unit suite on the 1.5.0 code (72 tests, 0 failures, including scheduling, ordering, migration and localization tests) and a signed release build with the same certificate. Not yet verified on a physical device. |
 
 ## What's new in 1.4.0
 
@@ -509,7 +517,7 @@ cd Ranna-Automatic-Calling
 
 - Unit tests: `app/build/reports/tests/testDebugUnitTest/index.html`
 - Lint report: `app/build/reports/lint-results-debug.html`
-- Release APK: `app/build/outputs/apk/release/app-release.apk` (copied to `dist/Ranna-v1.4.0-release.apk`)
+- Release APK: `app/build/outputs/apk/release/app-release.apk` (copied to `dist/Iqaz-v1.5.0-release.apk`)
 
 Release signing reads `keystore.properties` (store file `keystore/ranna-release.jks`, alias `ranna`). Debug builds use the `.debug` applicationId suffix and debug signing, so debug and release can be installed side by side.
 
