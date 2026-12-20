@@ -1,6 +1,6 @@
 # Iqaz – Automatic Calling Assistant (formerly Ranna)
 
-Iqaz is a native Android app that runs a hands-free calling routine over a saved contact list with a single tap. **Version 1.5.0** renames the app from Ranna to **Iqaz** (إيقاظ) with a new logo and a deep-navy-and-gold identity drawn from it, and restyles the Contacts screen. The calling, ringing, retry, ordering and scheduling logic is unchanged, and the package name and signing certificate are the same throughout, so this is an in-place update with all data preserved.
+Iqaz is a native Android app that runs a hands-free calling routine over a saved contact list with a single tap. **Version 1.6.0** adds **daily repeating schedules** on top of 1.5.0: a schedule can now call the same contacts in the same order every day at the same local time until you turn it off or delete it (first call today if the time is still ahead, otherwise tomorrow), while one-time schedules behave exactly as before. (1.5.0 renamed the app from Ranna to **Iqaz** (إيقاظ) with a new logo and identity; the package name and signing certificate never changed, so 1.6.0 is still an in-place update with all data preserved.)
 
 Still here from 1.4.0: the **calling-order setting** (Short Ringing first by default, or Full Ringing first), **scheduled calling** (a new Schedule tab with exact alarms, reboot/time-change re-arming, and no overlap with a running session), and **flexible retries 0–3 for Short Ringing only** (Full Ringing is still always exactly one attempt, and answer detection — immediate end on `ACTIVE` — is unchanged).
 
@@ -26,21 +26,21 @@ Built with Kotlin, Jetpack Compose, Room, the Android Telecom framework, and a f
 
 | Item | Value |
 | --- | --- |
-| Signed release APK | `dist/Iqaz-v1.5.0-release.apk` |
+| Signed release APK | `dist/Iqaz-v1.6.0-release.apk` |
 | Gradle output copy | `app/build/outputs/apk/release/app-release.apk` |
 | Package | `com.ranna.callingassistant` (unchanged) |
-| Version | 1.5.0 (versionCode 6) |
+| Version | 1.6.0 (versionCode 7) |
 | Min / target SDK | 29 (Android 10) / 35 (Android 15) |
-| Size | ~42.4 MB (44,442,516 bytes) |
-| SHA-256 | `89a43bae2f389f434daae3c061cd72b7aab11ac1f6394a7200492e325959f356` |
+| Size | ~42.4 MB (44,475,284 bytes) |
+| SHA-256 | `5cd087c3761080cf6c28caa3de26feae7767e1fe93202e6214c0e97252a405c8` |
 | Signing | APK Signature Scheme v2, RSA 2048, certificate `CN=Ranna, O=Ranna, L=Cairo, C=EG` |
-| Certificate SHA-256 | `38e7241401c134f8db6811e1ad99f42ba87395e70445d49b89afa2162c822e9e` (identical to v1.0.0 – v1.4.0) |
+| Certificate SHA-256 | `38e7241401c134f8db6811e1ad99f42ba87395e70445d49b89afa2162c822e9e` (identical to v1.0.0 – v1.5.0) |
 
 The APK is signed with the same local release keystore as every earlier version (`keystore/ranna-release.jks`, credentials in `keystore.properties`). Keep that keystore safe: future updates must be signed with the same key to install over this version.
 
-### Updating from any earlier version (v1.0.0 – v1.4.0) without losing data
+### Updating from any earlier version (v1.0.0 – v1.5.0) without losing data
 
-The package name (`com.ranna.callingassistant`) and the signing certificate are unchanged, so Android treats v1.5.0 as an in-place update — only the displayed app name becomes **إيقاظ (Iqaz)** with its new logo and colors. **v1.5.0 makes no database schema change** (Room stays at v3), and contacts, history, settings and schedules are all preserved exactly as they were.
+The package name (`com.ranna.callingassistant`) and the signing certificate are unchanged, so Android treats v1.6.0 as an in-place update. **v1.6.0 makes no database schema change** (Room stays at v3); the only storage change is three new fields (`repeatDaily`/`repeatHour`/`repeatMinute`) in the separate schedules file, encoded backwards-compatibly — older one-time schedules stay one-time, and contacts, history, settings and schedules are all preserved exactly as they were.
 
 - **Contacts are preserved** exactly as they are (group, order, selection, numbers, imported group names). Nothing is re-created or moved.
 - **History is preserved** and keeps rendering with the localized labels.
@@ -51,14 +51,14 @@ The package name (`com.ranna.callingassistant`) and the signing certificate are 
 ### Option A – Copy to the phone
 
 1. Connect the Samsung phone to the PC with a USB cable (allow file transfer).
-2. Copy `dist/Iqaz-v1.5.0-release.apk` to the phone's `Download` folder.
-3. On the phone, open **My Files → Downloads → Iqaz-v1.5.0-release.apk** and tap **Install**. When installing over an older version, Android shows an **Update** prompt — your data stays intact.
+2. Copy `dist/Iqaz-v1.6.0-release.apk` to the phone's `Download` folder.
+3. On the phone, open **My Files → Downloads → Iqaz-v1.6.0-release.apk** and tap **Install**. When installing over an older version, Android shows an **Update** prompt — your data stays intact.
 4. If prompted, allow **Install unknown apps** for My Files. If Play Protect warns about an app from outside the store, tap **More details → Install anyway**.
 
 ### Option B – Install / update over ADB
 
 ```bash
-adb install -r Iqaz-v1.5.0-release.apk
+adb install -r Iqaz-v1.6.0-release.apk
 ```
 
 `-r` reinstalls while keeping app data. Do **not** run `adb uninstall` first unless you are willing to lose contacts, history, and settings.
@@ -68,6 +68,16 @@ adb install -r Iqaz-v1.5.0-release.apk
 `INSTALL_FAILED_UPDATE_INCOMPATIBLE` or "App not installed" means the installed copy was signed with a different key than this APK (for example, a debug build or a build from another machine). This cannot happen when updating from any delivered `Ranna-v1.x.x-release.apk` because all of them use the same keystore.
 
 ---
+
+## What's new in 1.6.0
+
+| Area | Change |
+| --- | --- |
+| **Daily repeating schedules** | Any schedule can now repeat daily: the same contacts (snapshot) and calling order run every day at the same local time until the schedule is disabled or deleted. The sheet shows a **Daily repeat** option (*"Call the same contacts every day at this time until you turn it off or delete it"*), a summary line (*"Repeat: every day at HH:MM"*), and the first call (*"First call: …"* — today if that time is still ahead, otherwise tomorrow). Schedule rows show a **يوميًا (daily)** badge and a *"Scheduled · repeats daily"* status. |
+| **Automatic advance** | After every handled daily occurrence — started, skipped because a session was running, needs-setup/needs-action, or missed — the same schedule record advances in place to the next day at the same local wall-clock time (DST- and time-zone-safe; the stored instant is recomputed from local time). The same occurrence can never run twice, a missed occurrence is recorded and the schedule continues the next future day, and the contact snapshot/order never changes between days. |
+| **One-time schedules unchanged** | Schedules without the daily flag keep the exact pre-1.6 behaviour (consumed once, never re-armed), and daily and one-time schedules do not interfere with each other. |
+| **Storage compatibility** | New `repeatDaily`/`repeatHour`/`repeatMinute` fields in the separate schedules DataStore file, encoded backwards-compatibly: legacy entries without them stay one-time schedules, and a daily entry saved without an hour falls back to its trigger's local time. No Room schema change. |
+| **Verification** | 92 unit tests passing on the 1.6.0 code (including new `DailyRepeatScheduleTest` and `ScheduleCoordinatorTest` coverage: daily advance, DST wall-clock, missed/skipped continuation, duplicate-delivery guard, one-time vs daily isolation, and codec round-trips) and a signed release build with the same certificate. Not yet verified on a physical device. |
 
 ## What's new in 1.5.0
 
@@ -517,7 +527,7 @@ cd Ranna-Automatic-Calling
 
 - Unit tests: `app/build/reports/tests/testDebugUnitTest/index.html`
 - Lint report: `app/build/reports/lint-results-debug.html`
-- Release APK: `app/build/outputs/apk/release/app-release.apk` (copied to `dist/Iqaz-v1.5.0-release.apk`)
+- Release APK: `app/build/outputs/apk/release/app-release.apk` (copied to `dist/Iqaz-v1.6.0-release.apk`)
 
 Release signing reads `keystore.properties` (store file `keystore/ranna-release.jks`, alias `ranna`). Debug builds use the `.debug` applicationId suffix and debug signing, so debug and release can be installed side by side.
 
